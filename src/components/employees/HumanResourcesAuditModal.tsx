@@ -57,7 +57,7 @@ export function HumanResourcesAuditModal({
           ) : (
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-mono text-[10px] uppercase tracking-wider">
+                <thead className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-mono text-[10px] uppercase tracking-wider">
                   <tr>
                     <th className="px-3.5 py-2.5">LOG #</th>
                     <th className="px-3.5 py-2.5">ACTION</th>
@@ -122,7 +122,7 @@ export function HumanResourcesAuditModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-slate-200 dark:border-slate-800 px-6 py-3 bg-slate-50/50 dark:bg-slate-850/50 shrink-0 text-xs text-slate-500">
+        <div className="flex items-center justify-between border-t border-slate-200 dark:border-slate-800 px-6 py-3 bg-slate-50/50 dark:bg-slate-800/50 shrink-0 text-xs text-slate-500">
           <div className="flex items-center gap-1.5">
             <ShieldCheck className="h-4 w-4 text-emerald-600" />
             <span>Tamper-evident audit trail permanently logged in database</span>

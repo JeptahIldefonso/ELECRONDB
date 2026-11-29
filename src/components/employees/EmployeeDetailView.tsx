@@ -97,7 +97,7 @@ export function EmployeeDetailView({
           </div>
 
           <p className="text-xs text-[#52615B] font-mono mt-0.5">
-            Employee no. {employee.empNo}
+            Employee no. {String(employee.empNo).padStart(5, '0')}
           </p>
         </div>
 
@@ -178,7 +178,7 @@ export function EmployeeDetailView({
             <div className="flex items-center justify-between py-1.5 border-b border-[#E9EDEA]">
               <span className="text-[#52615B] font-medium">Employee no.</span>
               <span className="font-mono font-semibold text-[#17231F]">
-                {employee.empNo}
+                {String(employee.empNo).padStart(5, '0')}
               </span>
             </div>
 
@@ -334,7 +334,7 @@ export function EmployeeDetailView({
                     }`}
                   >
                     <td className="py-2.5 px-3 font-mono text-[#17231F]">
-                      {rec.empNo}
+                      {String(rec.empNo).padStart(5, '0')}
                     </td>
                     <td className="py-2.5 px-3 font-mono font-medium text-[#17231F]">
                       {rec.jobCode}

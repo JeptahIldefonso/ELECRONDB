@@ -95,7 +95,7 @@ export function EditJobModal({
               type="text"
               disabled
               value={job.jobCode}
-              className="w-full rounded-md border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-850 px-3 py-1.5 text-xs text-slate-500 dark:text-slate-400 font-mono cursor-not-allowed uppercase"
+              className="w-full rounded-md border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 text-xs text-slate-500 dark:text-slate-400 font-mono cursor-not-allowed uppercase"
             />
           </div>
 

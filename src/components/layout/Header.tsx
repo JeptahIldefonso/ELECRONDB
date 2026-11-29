@@ -16,7 +16,7 @@ interface HeaderProps {
 }
 
 export function Header({ userRole = 'Admin', userName = 'Administrator' }: HeaderProps) {
-  const [dateString, setDateString] = useState<string>('Nov 6, 2026');
+  const [dateString, setDateString] = useState<string>('');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const { toggleMobileSidebar } = useSidebar();
@@ -24,6 +24,7 @@ export function Header({ userRole = 'Admin', userName = 'Administrator' }: Heade
   useEffect(() => {
     const now = new Date();
     const formatted = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Manila',
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -84,8 +85,12 @@ export function Header({ userRole = 'Admin', userName = 'Administrator' }: Heade
         <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] border border-border bg-surface-2 font-mono text-[10px] text-text-muted shadow-2xs">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
           <span className="font-semibold text-emerald-600 dark:text-emerald-400">ACTIVE</span>
-          <span className="opacity-30">|</span>
-          <span>{dateString}</span>
+          {dateString && (
+            <>
+              <span className="opacity-30">|</span>
+              <span>{dateString}</span>
+            </>
+          )}
         </div>
 
         {/* Pill Capsule Theme Toggle */}

@@ -226,7 +226,7 @@ export function JobHistoryModal({
         <div className="px-6 pb-6 overflow-x-auto">
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-850 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
+              <thead className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
                 <tr>
                   <th className="px-4 py-3">EFF DATE</th>
                   <th className="px-4 py-3">JOB</th>

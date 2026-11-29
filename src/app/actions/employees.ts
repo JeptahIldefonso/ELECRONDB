@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { getHopeDb, sanitizeDbError, isDatabaseReadOnly, type HopeDatabase } from '@/lib/hope-db';
 import { getCurrentUser, checkUserPermission } from './auth';
 import { validateUniqueEffDate } from '@/lib/hr-validation';
+import { normalizeDbDate } from '@/lib/utils';
 
 function getSqliteDb(): HopeDatabase {
   return getHopeDb();
@@ -254,8 +255,9 @@ export async function updateEmployeeAction(input: UpdateEmployeeInput) {
       WHERE empNo = ?
     `, [cleanEmpNo]);
 
-    if (earliestJh?.earliestEffDate && validated.hireDate > earliestJh.earliestEffDate) {
-      return { error: `Hire date cannot be later than earliest job history record (${earliestJh.earliestEffDate}).` };
+    const earliestEff = normalizeDbDate(earliestJh?.earliestEffDate);
+    if (earliestEff && validated.hireDate > earliestEff) {
+      return { error: `Hire date cannot be later than earliest job history record (${earliestEff}).` };
     }
 
     const stampStr = getStampString('EDITED', userName);
@@ -661,8 +663,9 @@ export async function addJobHistoryAction(input: JobHistoryInput) {
       return { error: `Employee ${cleanEmpNo} is separated and cannot receive new job history records.` };
     }
 
-    if (validated.effDate < emp.hireDate) {
-      return { error: `Effective date (${validated.effDate}) cannot be earlier than hire date (${emp.hireDate}).` };
+    const empHire = normalizeDbDate(emp.hireDate);
+    if (empHire && validated.effDate < empHire) {
+      return { error: `Effective date (${validated.effDate}) cannot be earlier than hire date (${empHire}).` };
     }
 
     // Check active duplicate effective date per employee (S3-DBA-02)
@@ -887,8 +890,8 @@ export async function separateEmployeeAction(input: SeparateEmployeeInput) {
     lastName: existing.lastName,
     firstName: existing.firstName,
     gender: existing.gender,
-    birthDate: existing.birthDate,
-    hireDate: existing.hireDate,
+    birthDate: normalizeDbDate(existing.birthDate),
+    hireDate: normalizeDbDate(existing.hireDate),
     sepDate: input.sepDate,
   });
 }
