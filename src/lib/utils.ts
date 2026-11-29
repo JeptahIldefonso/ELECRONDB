@@ -20,20 +20,6 @@ export function formatPHP(value: number | null | undefined): string {
   }).format(value);
 }
 
-/**
- * Format numeric salary value to Philippine Peso (PHP) without decimals.
- */
-export function formatSalaryPHP(value: number | null | undefined): string {
-  if (value === null || value === undefined || isNaN(value)) {
-    return '₱0';
-  }
-  return new Intl.NumberFormat('en-PH', {
-    style: 'currency',
-    currency: 'PHP',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(value);
-}
 
 /**
  * Format Date string (YYYY-MM-DD) to friendly format: "Oct 27, 2026"

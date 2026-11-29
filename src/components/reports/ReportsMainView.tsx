@@ -17,7 +17,6 @@ import {
   Layers,
   AlertCircle,
 } from 'lucide-react';
-import { formatPHP } from '@/lib/utils';
 import {
   fetchTopCustomersAction,
   fetchTopProductsAction,
@@ -200,7 +199,12 @@ export function ReportsMainView({
     [topSales]
   );
 
-  const currencyFormatter = { format: formatPHP };
+  const currencyFormatter = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 
   return (
     <div className="space-y-6 font-sans">
