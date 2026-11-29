@@ -150,10 +150,11 @@ export function AddUserModal({
             <select
               value={role}
               onChange={(e) => setRole(e.target.value as 'User' | 'Admin')}
-              className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:border-[#001A2B] focus:ring-1 focus:ring-[#001A2B]/40 focus:outline-none transition-all cursor-pointer"
+              disabled={currentUserRole !== 'Superadmin'}
+              className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:border-[#001A2B] focus:ring-1 focus:ring-[#001A2B]/40 focus:outline-none transition-all cursor-pointer disabled:opacity-60"
             >
               <option value="User">User (Standard Staff)</option>
-              <option value="Admin">Admin (Manager)</option>
+              {currentUserRole === 'Superadmin' && <option value="Admin">Admin (Manager)</option>}
             </select>
             <p className="text-[10.5px] text-slate-500 mt-1">
               Users are automatically granted baseline operational rights. You can refine them anytime in Rights dialog.
