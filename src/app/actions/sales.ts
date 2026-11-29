@@ -367,6 +367,9 @@ export async function restoreLineItemAction(transNo: string, prodCode: string) {
 // ========================================================================
 export async function getPriceForProductDateAction(prodCode: string, date: string): Promise<number> {
   try {
+    const cleanCode = String(prodCode || '').trim().toUpperCase();
+    const cleanDate = String(date || '').trim().slice(0, 10);
+    if (!cleanCode || !cleanDate) return 0;
     const db = getSqliteDb();
     const row = await db.get<any>(`
       SELECT unitPrice 
@@ -374,7 +377,7 @@ export async function getPriceForProductDateAction(prodCode: string, date: strin
       WHERE prodCode = ? AND effDate <= ? AND is_deleted = 0
       ORDER BY effDate DESC 
       LIMIT 1
-    `, [prodCode, date]);
+    `, [cleanCode, cleanDate]);
     return row ? Number(row.unitPrice) : 0;
   } catch {
     return 0;

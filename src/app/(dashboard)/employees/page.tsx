@@ -24,7 +24,7 @@ export default async function EmployeesPage() {
       ? 'admin'
       : 'user';
 
-  const hrData = await getHumanResourcesPageData(role);
+  const hrData = await getHumanResourcesPageData(role, user.rights || []);
 
   return (
     <EmployeesListView

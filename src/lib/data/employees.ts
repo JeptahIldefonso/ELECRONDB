@@ -1,4 +1,5 @@
 import { getHopeDb, type HopeDatabase } from '@/lib/hope-db';
+import { hasRight, normalizeRole } from '@/lib/permissions';
 
 // ========================================================================
 // TYPES & CONTRACTS
@@ -173,10 +174,13 @@ function getSqliteDb(): HopeDatabase {
  * Main Data Fetcher for Human Resources (Section 3.5: Employees, Jobs, Departments, Job History)
  */
 export async function getHumanResourcesPageData(
-  userRole: string = 'admin'
+  userRole: string = 'admin',
+  userRights: string[] = []
 ): Promise<HumanResourcesPageData> {
   const db = getSqliteDb();
-  const isAdmin = userRole.toLowerCase() === 'admin' || userRole.toLowerCase() === 'superadmin';
+  const normRole = normalizeRole(userRole);
+  const isAdmin = normRole === 'admin' || normRole === 'superadmin';
+  const canViewJobHistory = hasRight(userRole, userRights, 'view_job_history');
 
   // 1. Query all employees with derived current job assignment
   const empRows = await db.query(`
@@ -271,7 +275,7 @@ export async function getHumanResourcesPageData(
       currentJobDesc: r.currentJobDesc ? String(r.currentJobDesc) : null,
       currentDeptCode: r.currentDeptCode ? String(r.currentDeptCode) : null,
       currentDeptName: r.currentDeptName ? String(r.currentDeptName) : null,
-      currentSalary: isAdmin ? (r.currentSalary != null ? Number(r.currentSalary) : null) : null,
+      currentSalary: canViewJobHistory ? (r.currentSalary != null ? Number(r.currentSalary) : null) : null,
       currentEffDate: r.currentEffDate ? String(r.currentEffDate) : null,
     };
   });
@@ -373,7 +377,7 @@ export async function getHumanResourcesPageData(
       deptCode: String(r.deptCode || ''),
       deptName: String(r.deptName || r.deptCode || ''),
       effDate: String(r.effDate),
-      salary: isAdmin ? (r.salary != null ? Number(r.salary) : null) : null,
+      salary: canViewJobHistory ? (r.salary != null ? Number(r.salary) : null) : null,
       isDeleted,
       status: isDeleted ? 'Inactive' : 'Active',
       stamp: r.stamp ? String(r.stamp) : null,
@@ -504,10 +508,11 @@ export async function getEmployeesDirectory(userRole: string = 'admin') {
 
 export async function getEmployeeDetailPageData(
   empNo: number | string,
-  userRole: string = 'admin'
+  userRole: string = 'admin',
+  userRights: string[] = []
 ): Promise<EmployeeDetailPageData | null> {
   const db = getSqliteDb();
-  const isAdmin = userRole.toLowerCase() === 'admin' || userRole.toLowerCase() === 'superadmin';
+  const canViewJobHistory = hasRight(userRole, userRights, 'view_job_history');
   const rawStr = String(empNo).trim();
   const formattedEmpNo = rawStr.padStart(5, '0');
 
@@ -549,7 +554,7 @@ export async function getEmployeeDetailPageData(
       effDate: String(row.effDate),
       deptCode: String(row.deptCode || ''),
       deptName: String(row.deptName || ''),
-      salary: isAdmin ? (row.salary != null ? Number(row.salary) : null) : null,
+      salary: canViewJobHistory ? (row.salary != null ? Number(row.salary) : null) : null,
       isCurrent,
     };
   });
@@ -587,7 +592,7 @@ export async function getEmployeeDetailPageData(
       jobDesc: currentAss.jobDesc,
       deptCode: currentAss.deptCode,
       deptName: currentAss.deptName,
-      salary: isAdmin ? currentAss.salary : null,
+      salary: canViewJobHistory ? currentAss.salary : null,
       currentJobEffDate: currentAss.effDate,
     },
     currentAssignment: {
@@ -595,10 +600,10 @@ export async function getEmployeeDetailPageData(
       jobDesc: currentAss.jobDesc,
       deptCode: currentAss.deptCode,
       deptName: currentAss.deptName,
-      salary: currentAss.salary,
+      salary: canViewJobHistory ? currentAss.salary : null,
       effDate: currentAss.effDate,
     },
-    history,
+    history: canViewJobHistory ? history : [],
     latestSaleDate: latestSale?.latestSaleDate ? String(latestSale.latestSaleDate) : null,
   };
 }

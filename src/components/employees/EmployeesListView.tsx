@@ -1345,6 +1345,7 @@ export function EmployeesListView({
           jobs={initialJobs}
           departments={initialDepartments}
           userRole={userRole}
+          userRights={userRights}
         />
       )}
 

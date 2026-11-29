@@ -4,6 +4,7 @@ import React, { useState, useMemo, useTransition, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { formatPHP } from '@/lib/utils';
+import { hasRight } from '@/lib/permissions';
 import {
   addPriceAction,
   updatePriceAction,
@@ -25,6 +26,7 @@ interface PriceHistoryModalProps {
   product: ProductItem;
   priceRecords: PriceRecordItem[];
   userRole?: string;
+  userRights?: string[];
 }
 
 export function PriceHistoryModal({
@@ -33,13 +35,17 @@ export function PriceHistoryModal({
   product,
   priceRecords,
   userRole = 'admin',
+  userRights = [],
 }: PriceHistoryModalProps) {
   const router = useRouter();
   const [, startTransition] = useTransition();
 
   const roleUpper = userRole.toUpperCase();
   const isAdmin = ['ADMIN', 'SUPERADMIN'].includes(roleUpper);
-  const canModify = ['ADMIN', 'SUPERADMIN', 'SALES'].includes(roleUpper);
+  const canAddPrice = hasRight(userRole, userRights, 'add_price');
+  const canEditPrice = hasRight(userRole, userRights, 'edit_price');
+  const canDeletePrice = hasRight(userRole, userRights, 'delete_price');
+  const hasAnyAction = canEditPrice || canDeletePrice || isAdmin;
 
   // Status Filter: 'active' | 'inactive' | 'all'
   const [statusFilter, setStatusFilter] = useState<'active' | 'inactive' | 'all'>('active');
@@ -345,7 +351,7 @@ export function PriceHistoryModal({
             <div />
           )}
 
-          {canModify && (
+          {canAddPrice && (
             <Button
               type="button"
               size="sm"
@@ -470,7 +476,7 @@ export function PriceHistoryModal({
                 <th scope="col" className="px-4 py-2.5 font-mono w-32 whitespace-nowrap">UNIT PRICE</th>
                 {isAdmin && <th scope="col" className="px-4 py-2.5 w-24 whitespace-nowrap">STATUS</th>}
                 {isAdmin && <th scope="col" className="px-4 py-2.5">AUDIT STAMP</th>}
-                {canModify && <th scope="col" className="px-4 py-2.5 text-right w-36 whitespace-nowrap">ACTIONS</th>}
+                {hasAnyAction && <th scope="col" className="px-4 py-2.5 text-right w-36 whitespace-nowrap">ACTIONS</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -520,26 +526,30 @@ export function PriceHistoryModal({
                           {price.stamp || '—'}
                         </td>
                       )}
-                      {canModify && (
+                      {hasAnyAction && (
                         <td className="px-4 py-2.5 text-right whitespace-nowrap">
                           {!isDeleted ? (
                             <div className="inline-flex items-center justify-end gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => handleOpenEdit(price)}
-                                className="px-2.5 py-1 text-xs font-medium rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-750 shadow-2xs transition-colors cursor-pointer"
-                              >
-                                Edit
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeletePrice(price)}
-                                className="px-2.5 py-1 text-xs font-medium rounded border border-rose-200 dark:border-rose-900/60 bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 shadow-2xs transition-colors cursor-pointer"
-                              >
-                                Delete
-                              </button>
+                              {canEditPrice && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenEdit(price)}
+                                  className="px-2.5 py-1 text-xs font-medium rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-750 shadow-2xs transition-colors cursor-pointer"
+                                >
+                                  Edit
+                                </button>
+                              )}
+                              {canDeletePrice && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeletePrice(price)}
+                                  className="px-2.5 py-1 text-xs font-medium rounded border border-rose-200 dark:border-rose-900/60 bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 shadow-2xs transition-colors cursor-pointer"
+                                >
+                                  Delete
+                                </button>
+                              )}
                             </div>
-                          ) : (
+                          ) : isAdmin ? (
                             <button
                               type="button"
                               onClick={() => handleRestorePrice(price)}
@@ -548,7 +558,7 @@ export function PriceHistoryModal({
                               <RotateCcw className="h-3 w-3" />
                               <span>Restore</span>
                             </button>
-                          )}
+                          ) : null}
                         </td>
                       )}
                     </tr>

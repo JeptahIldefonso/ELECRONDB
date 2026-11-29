@@ -1,21 +1,12 @@
 import { getHopeDb, type HopeDatabase } from '@/lib/hope-db';
+import { formatPHP, formatSalaryPHP } from '@/lib/utils';
 
 function getDb(): HopeDatabase {
   return getHopeDb();
 }
 
-const currencyFormatter = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-const salaryFormatter = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  maximumFractionDigits: 0,
-});
+const currencyFormatter = { format: formatPHP };
+const salaryFormatter = { format: formatSalaryPHP };
 
 function formatDateString(val: any): string {
   if (!val) return '—';

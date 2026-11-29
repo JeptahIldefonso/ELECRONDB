@@ -1,10 +1,13 @@
 import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   normalizeRole,
   canAccess,
   getAccessibleModules,
   MODULE_RIGHTS_MAP,
 } from '@/lib/permissions';
+import * as perms from '@/lib/permissions';
 
 describe('Role Normalization (normalizeRole)', () => {
   it('normalizes superadmin case variations', () => {
@@ -110,5 +113,26 @@ describe('Rights Catalogue Completeness', () => {
       userMgmtRights.length;
 
     expect(totalRights).toBe(36);
+  });
+});
+
+describe('Task 4: Per-Action Rights & Salary Visibility Helper (hasRight)', () => {
+  it('evaluates individual per-action rights for Admin, Superadmin, and User', () => {
+    const hasRight = (perms as Record<string, any>).hasRight;
+    expect(typeof hasRight).toBe('function');
+
+    expect(hasRight('Superadmin', [], 'view_job_history')).toBe(true);
+    expect(hasRight('Admin', [], 'delete_price')).toBe(true);
+    expect(hasRight('User', ['view_job_history'], 'view_job_history')).toBe(true);
+    expect(hasRight('User', [], 'view_job_history')).toBe(false);
+    expect(hasRight('User', ['add_sale_detail'], 'delete_sale_detail')).toBe(false);
+  });
+
+  it('does not hardcode admin role on employee detail page', () => {
+    const src = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/app/(dashboard)/employees/[empNo]/page.tsx'),
+      'utf-8'
+    );
+    expect(src).not.toMatch(/getEmployeeDetailPageData\(\s*empNo\s*,\s*['"]admin['"]\s*\)/);
   });
 });

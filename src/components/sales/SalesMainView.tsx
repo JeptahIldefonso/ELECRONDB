@@ -632,6 +632,7 @@ export function SalesMainView({
           lines={initialLines}
           products={lookups.products}
           userRole={userRole}
+          userRights={userRights}
         />
       )}
 
