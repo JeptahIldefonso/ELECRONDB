@@ -28,7 +28,7 @@ This document maps all sprint testing deliverables and acceptance test cases fro
 | **S3-TST-06** | Bug reports & foreign key integrity checks | **Manual-only** | Foreign key relations verified manually in DB |
 | **S4-TST-01** | Sales transactions & line item unit price auto-fill as of sales date | **Automated** | `tests/unit/sales-price-lookup.test.ts` |
 | **S4-TST-02** | Payment balance calculation, overpayment & date validation | **Automated** | `tests/unit/payment-balance.test.ts` |
-| **S4-TST-03** | Reports suite: 7 canonical reports PHP formatting & UI alignment | **Automated** | `tests/unit/reports-format.test.ts` |
+| **S4-TST-03** | Reports suite: 7 canonical reports USD formatting & UI alignment | **Automated** | `tests/unit/reports-format.test.ts` |
 | **S4-TST-04** | End-to-end integration: register, verify, login, rights, sell, report | **Not covered yet** | Full cross-module flow requires Stages 2–6 migrations |
 | **S4-TST-05** | Full system regression across all 10 canonical tables | **Manual-only** | Database schema verification via `scripts/verify-db.mjs` |
 | **S4-TST-06** | Final test sign-off & acceptance summary | **Manual-only** | Documented in Sprint Acceptance Review |
