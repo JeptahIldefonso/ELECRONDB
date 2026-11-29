@@ -7,6 +7,7 @@ import { deleteJobHistoryAction, restoreJobHistoryAction } from '@/app/actions/e
 import { AddJobHistoryModal } from './AddJobHistoryModal';
 import { EditJobHistoryModal } from './EditJobHistoryModal';
 import { formatPHP } from '@/lib/utils';
+import { hasRight } from '@/lib/permissions';
 import type {
   EmployeeItem,
   JobHistoryRecord,
@@ -22,6 +23,7 @@ interface JobHistoryModalProps {
   jobs: JobItem[];
   departments: DepartmentItem[];
   userRole?: string;
+  userRights?: string[];
 }
 
 export function JobHistoryModal({
@@ -32,12 +34,16 @@ export function JobHistoryModal({
   jobs,
   departments,
   userRole = 'admin',
+  userRights = [],
 }: JobHistoryModalProps) {
   const router = useRouter();
   const [, startTransition] = useTransition();
 
   const isAdmin = userRole.toLowerCase() === 'admin' || userRole.toLowerCase() === 'superadmin';
-  const canModify = isAdmin;
+  const canAddHistory = hasRight(userRole, userRights, 'add_job_history');
+  const canEditHistory = hasRight(userRole, userRights, 'edit_job_history');
+  const canDeleteHistory = hasRight(userRole, userRights, 'delete_job_history');
+  const hasAnyAction = canEditHistory || canDeleteHistory || isAdmin;
 
   const [statusFilter, setStatusFilter] = useState<'active' | 'inactive' | 'all'>('active');
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -204,7 +210,7 @@ export function JobHistoryModal({
             <div />
           )}
 
-          {canModify && (
+          {canAddHistory && (
             <button
               type="button"
               onClick={() => setIsAddOpen(true)}
@@ -228,7 +234,7 @@ export function JobHistoryModal({
                   <th className="px-4 py-3">SALARY</th>
                   {isAdmin && <th className="px-4 py-3">STATUS</th>}
                   {isAdmin && <th className="px-4 py-3">STAMP</th>}
-                  <th className="px-4 py-3 text-right">ACTIONS</th>
+                  {hasAnyAction && <th className="px-4 py-3 text-right">ACTIONS</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-sans">
@@ -290,12 +296,12 @@ export function JobHistoryModal({
                           </td>
                         )}
 
-                        <td className="px-4 py-3 text-right whitespace-nowrap">
-                          <div className="flex items-center justify-end gap-1.5">
-                            {canModify && (
-                              <>
-                                {!isDeleted ? (
-                                  <>
+                        {hasAnyAction && (
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            <div className="flex items-center justify-end gap-1.5">
+                              {!isDeleted ? (
+                                <>
+                                  {canEditHistory && (
                                     <button
                                       type="button"
                                       onClick={() => setEditingRecord(rec)}
@@ -303,6 +309,8 @@ export function JobHistoryModal({
                                     >
                                       Edit
                                     </button>
+                                  )}
+                                  {canDeleteHistory && (
                                     <button
                                       type="button"
                                       onClick={() => setDeletingRecord(rec)}
@@ -310,22 +318,22 @@ export function JobHistoryModal({
                                     >
                                       Delete
                                     </button>
-                                  </>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleRestore(rec)}
-                                    disabled={isSubmitting}
-                                    className="px-2.5 py-1 text-xs rounded border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors shadow-2xs inline-flex items-center gap-1 font-medium cursor-pointer"
-                                  >
-                                    <RotateCcw className="h-3 w-3" />
-                                    <span>Restore</span>
-                                  </button>
-                                )}
-                              </>
-                            )}
-                          </div>
-                        </td>
+                                  )}
+                                </>
+                              ) : isAdmin ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRestore(rec)}
+                                  disabled={isSubmitting}
+                                  className="px-2.5 py-1 text-xs rounded border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors shadow-2xs inline-flex items-center gap-1 font-medium cursor-pointer"
+                                >
+                                  <RotateCcw className="h-3 w-3" />
+                                  <span>Restore</span>
+                                </button>
+                              ) : null}
+                            </div>
+                          </td>
+                        )}
                       </tr>
                     );
                   })

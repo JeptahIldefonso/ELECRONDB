@@ -7,6 +7,7 @@ import { deleteLineItemAction, restoreLineItemAction } from '@/app/actions/sales
 import { AddLineItemModal } from './AddLineItemModal';
 import { EditLineItemModal } from './EditLineItemModal';
 import { formatPHP } from '@/lib/utils';
+import { hasRight } from '@/lib/permissions';
 import type {
   SaleItem,
   SaleDetailLineItem,
@@ -20,6 +21,7 @@ interface SaleDetailsModalProps {
   lines: SaleDetailLineItem[];
   products: ProductLookupItem[];
   userRole?: string;
+  userRights?: string[];
 }
 
 export function SaleDetailsModal({
@@ -29,12 +31,16 @@ export function SaleDetailsModal({
   lines,
   products,
   userRole = 'sales',
+  userRights = [],
 }: SaleDetailsModalProps) {
   const router = useRouter();
   const [, startTransition] = useTransition();
 
   const isAdmin = userRole.toLowerCase() === 'admin' || userRole.toLowerCase() === 'superadmin';
-  const canModify = !sale.isDeleted; // Cannot edit lines if entire sale is deleted
+  const canAddLine = !sale.isDeleted && hasRight(userRole, userRights, 'add_sale_detail');
+  const canEditLine = !sale.isDeleted && hasRight(userRole, userRights, 'edit_sale_detail');
+  const canDeleteLine = !sale.isDeleted && hasRight(userRole, userRights, 'delete_sale_detail');
+  const hasAnyAction = !sale.isDeleted && (canEditLine || canDeleteLine || isAdmin);
 
   const [statusFilter, setStatusFilter] = useState<'active' | 'inactive' | 'all'>('active');
   const [isAddLineOpen, setIsAddLineOpen] = useState(false);
@@ -203,7 +209,7 @@ export function SaleDetailsModal({
             <div />
           )}
 
-          {canModify && (
+          {canAddLine && (
             <button
               type="button"
               onClick={() => setIsAddLineOpen(true)}
@@ -227,7 +233,7 @@ export function SaleDetailsModal({
                   <th className="px-4 py-3">LINE TOTAL</th>
                   {isAdmin && <th className="px-4 py-3">STATUS</th>}
                   {isAdmin && <th className="px-4 py-3">STAMP</th>}
-                  <th className="px-4 py-3 text-right">ACTIONS</th>
+                  {hasAnyAction && <th className="px-4 py-3 text-right">ACTIONS</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-sans">
@@ -286,12 +292,12 @@ export function SaleDetailsModal({
                           </td>
                         )}
 
-                        <td className="px-4 py-3 text-right whitespace-nowrap">
-                          <div className="flex items-center justify-end gap-1.5">
-                            {canModify && (
-                              <>
-                                {!isDeleted ? (
-                                  <>
+                        {hasAnyAction && (
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            <div className="flex items-center justify-end gap-1.5">
+                              {!isDeleted ? (
+                                <>
+                                  {canEditLine && (
                                     <button
                                       type="button"
                                       onClick={() => setEditingLine(line)}
@@ -299,6 +305,8 @@ export function SaleDetailsModal({
                                     >
                                       Edit
                                     </button>
+                                  )}
+                                  {canDeleteLine && (
                                     <button
                                       type="button"
                                       onClick={() => setDeletingLine(line)}
@@ -306,22 +314,22 @@ export function SaleDetailsModal({
                                     >
                                       Delete
                                     </button>
-                                  </>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleRestoreLine(line)}
-                                    disabled={isSubmitting}
-                                    className="px-2.5 py-1 text-xs rounded border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors shadow-2xs inline-flex items-center gap-1 font-medium cursor-pointer"
-                                  >
-                                    <RotateCcw className="h-3 w-3" />
-                                    <span>Restore</span>
-                                  </button>
-                                )}
-                              </>
-                            )}
-                          </div>
-                        </td>
+                                  )}
+                                </>
+                              ) : isAdmin ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRestoreLine(line)}
+                                  disabled={isSubmitting}
+                                  className="px-2.5 py-1 text-xs rounded border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors shadow-2xs inline-flex items-center gap-1 font-medium cursor-pointer"
+                                >
+                                  <RotateCcw className="h-3 w-3" />
+                                  <span>Restore</span>
+                                </button>
+                              ) : null}
+                            </div>
+                          </td>
+                        )}
                       </tr>
                     );
                   })
