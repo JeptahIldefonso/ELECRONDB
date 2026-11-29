@@ -274,6 +274,42 @@ export function adaptSqlForPostgres(sql: string): string {
     }
   }
 
+  // Convert '= LOWER(?)' to '= ?' to avoid PostgreSQL function lower(unknown) parameter type error
+  s = s.replace(/=\s*LOWER\s*\(\s*\?\s*\)/gi, '= ?');
+
+  // Convert boolean column comparisons for PostgreSQL
+  s = s.replace(/(\b[a-zA-Z0-9_]+\.)?is_deleted\s*=\s*0\b/gi, (_, p) => (p || '') + 'is_deleted = false');
+  s = s.replace(/(\b[a-zA-Z0-9_]+\.)?is_deleted\s*=\s*1\b/gi, (_, p) => (p || '') + 'is_deleted = true');
+  s = s.replace(/(\b[a-zA-Z0-9_]+\.)?is_deleted\s*(!=|<>)(\s*)0\b/gi, (_, p) => (p || '') + 'is_deleted = true');
+  s = s.replace(/(\b[a-zA-Z0-9_]+\.)?is_deleted\s*(!=|<>)(\s*)1\b/gi, (_, p) => (p || '') + 'is_deleted = false');
+
+  // Adapt INSERT statements containing is_deleted column:
+  // e.g. INSERT INTO table (..., is_deleted, ...) VALUES (..., 0, ...) -> (..., false, ...)
+  const insertRegex = /INSERT\s+INTO\s+([a-zA-Z0-9_"]+)\s*\(([\s\S]*?)\)\s*VALUES\s*\(([\s\S]*?)\)/i;
+  const match = s.match(insertRegex);
+  if (match) {
+    const cols = match[2].split(',').map((c) => c.trim().toLowerCase());
+    const isDeletedIdx = cols.indexOf('is_deleted');
+    if (isDeletedIdx !== -1) {
+      const vals = match[3].split(',').map((v) => v.trim());
+      if (isDeletedIdx < vals.length) {
+        if (vals[isDeletedIdx] === '0') {
+          vals[isDeletedIdx] = 'false';
+        } else if (vals[isDeletedIdx] === '1') {
+          vals[isDeletedIdx] = 'true';
+        }
+      }
+      const newValuesClause = vals.join(', ');
+      s = s.replace(match[0], `INSERT INTO ${match[1]} (${match[2]}) VALUES (${newValuesClause})`);
+    }
+  }
+
+  // Remove invalid MAX(CAST(transNo AS INTEGER)) fallback that crashes on alphanumeric strings in PostgreSQL
+  s = s.replace(/MAX\s*\(\s*CAST\s*\(\s*transNo\s+AS\s+INTEGER\s*\)\s*\)\s*,\s*/gi, '');
+
+  // Convert SQLite date('now') to CURRENT_DATE
+  s = s.replace(/date\s*\(\s*'now'[^)]*\)/gi, 'CURRENT_DATE');
+
   return convertSqlPlaceholders(s);
 }
 
@@ -284,6 +320,92 @@ export function adaptSqlForPostgres(sql: string): string {
  * - In Local Development: Connects to local hope.work.db via @libsql/client file protocol.
  * - On Vercel fallback (missing external DB): Connects read-only to bundled seed.
  */
+
+const PG_COLUMN_MAP: Record<string, string> = {
+  custno: 'custNo',
+  custname: 'custName',
+  prodcode: 'prodCode',
+  unitprice: 'unitPrice',
+  effdate: 'effDate',
+  transno: 'transNo',
+  salesdate: 'salesDate',
+  totalamount: 'totalAmount',
+  empno: 'empNo',
+  firstname: 'firstName',
+  lastname: 'lastName',
+  birthdate: 'birthDate',
+  hiredate: 'hireDate',
+  sepdate: 'sepDate',
+  jobcode: 'jobCode',
+  jobdesc: 'jobDesc',
+  deptcode: 'deptCode',
+  deptname: 'deptName',
+  userid: 'userId',
+  passwordhash: 'passwordHash',
+  isblocked: 'isBlocked',
+  mustchangepassword: 'mustChangePassword',
+  sessionversion: 'sessionVersion',
+  createdat: 'createdAt',
+  fullname: 'fullName',
+  rightcode: 'rightCode',
+  auditid: 'auditId',
+  recordkey: 'recordKey',
+  oldvalues: 'oldValues',
+  newvalues: 'newValues',
+  actionby: 'actionBy',
+  actionat: 'actionAt',
+  currentprice: 'currentPrice',
+  currentpriceeffdate: 'currentPriceEffDate',
+  pricecount: 'priceCount',
+  totalsales: 'totalSales',
+  salesamount: 'salesAmount',
+  qtysold: 'qtySold',
+  linecount: 'lineCount',
+  computedtotal: 'computedTotal',
+  empname: 'empName',
+  itemcount: 'itemCount',
+  totalrev: 'totalRev',
+  totaltrans: 'totalTrans',
+  totalpaid: 'totalPaid',
+  totalemp: 'totalEmp',
+  orno: 'ORNo',
+  paydate: 'payDate',
+  currentjobcode: 'currentJobCode',
+  currentjobdesc: 'currentJobDesc',
+  currentdeptcode: 'currentDeptCode',
+  currentdeptname: 'currentDeptName',
+  currentsalary: 'currentSalary',
+  currenteffdate: 'currentEffDate',
+};
+
+export function normalizePgRow<T = any>(row: any): T {
+  if (!row || typeof row !== 'object' || Array.isArray(row)) return row;
+  const copy: any = { ...row };
+  for (const [key, value] of Object.entries(row)) {
+    const lower = key.toLowerCase();
+    const camel = PG_COLUMN_MAP[lower];
+    if (camel && !(camel in copy)) {
+      copy[camel] = value;
+    }
+  }
+  return new Proxy(copy, {
+    get(target, prop, receiver) {
+      if (typeof prop === 'string') {
+        if (prop in target) return target[prop];
+        const lower = prop.toLowerCase();
+        if (lower in target) return target[lower];
+      }
+      return Reflect.get(target, prop, receiver);
+    },
+    has(target, prop) {
+      if (typeof prop === 'string') {
+        return prop in target || prop.toLowerCase() in target;
+      }
+      return Reflect.has(target, prop);
+    }
+  }) as T;
+}
+
 export function getHopeDb(): HopeDatabase {
   if (asyncDbInstance) return asyncDbInstance;
 
@@ -303,6 +425,8 @@ export function getHopeDb(): HopeDatabase {
         max: 10,
         idleTimeoutMillis: 30000,
         connectionTimeoutMillis: 10000,
+        keepAlive: true,
+        keepAliveInitialDelayMillis: 10000,
       });
 
       globalThis._hopePgPool.on('error', (err) => {
@@ -322,13 +446,13 @@ export function getHopeDb(): HopeDatabase {
       async query<T = any>(sql: string, params?: any[]): Promise<T[]> {
         const adapted = adaptSqlForPostgres(sql);
         const res = await pool.query(adapted, params || []);
-        return res.rows as T[];
+        return res.rows.map(normalizePgRow) as T[];
       },
 
       async get<T = any>(sql: string, params?: any[]): Promise<T | null> {
         const adapted = adaptSqlForPostgres(sql);
         const res = await pool.query(adapted, params || []);
-        return (res.rows[0] as T) || null;
+        return res.rows[0] ? (normalizePgRow(res.rows[0]) as T) : null;
       },
 
       async run(sql: string, params?: any[]): Promise<{ changes: number; lastInsertRowid: number | bigint }> {
