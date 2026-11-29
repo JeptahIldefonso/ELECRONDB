@@ -462,7 +462,12 @@ export async function toggleBlockUserAction(targetUserId: string): Promise<{ suc
       return { success: false, error: 'Access denied: Only administrators can block or unblock users.' };
     }
 
-    const res = await toggleBlockUser(targetUserId, currentUser.fullName || 'Admin');
+    const res = await toggleBlockUser(
+      targetUserId,
+      currentUser.fullName || currentUser.email || 'Admin',
+      currentUser.role,
+      currentUser.id
+    );
     revalidatePath('/users');
     return res;
   } catch (err: any) {
@@ -477,7 +482,13 @@ export async function updateUserRightsAction(targetUserId: string, rightCodes: s
       return { success: false, error: 'Access denied: Only administrators can update user rights.' };
     }
 
-    const res = await updateUserRights(targetUserId, rightCodes, currentUser.fullName || currentUser.email || 'Admin');
+    const res = await updateUserRights(
+      targetUserId,
+      rightCodes,
+      currentUser.fullName || currentUser.email || 'Admin',
+      currentUser.role,
+      currentUser.id
+    );
     revalidatePath('/users');
     revalidatePath('/', 'layout');
     return res;
@@ -514,7 +525,9 @@ export async function createUserAction(data: {
       data.email,
       passwordHash,
       data.role,
-      currentUser.fullName || 'Admin'
+      currentUser.fullName || currentUser.email || 'Admin',
+      currentUser.role,
+      currentUser.id
     );
 
     if (res.success) {
@@ -577,8 +590,10 @@ export async function updateUserProfileAction(data: {
       data.email,
       data.role,
       passwordHash,
-      currentUser.fullName || 'Admin',
-      data.empno
+      currentUser.fullName || currentUser.email || 'Admin',
+      data.empno,
+      currentUser.role,
+      currentUser.id
     );
 
     if (res.success) {

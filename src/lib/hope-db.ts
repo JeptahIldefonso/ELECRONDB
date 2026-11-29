@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { Pool, type PoolClient } from 'pg';
 import path from 'node:path';
 import fs from 'node:fs';
+import { executeWithActorOnPgClient } from './hope-db-actor';
 
 export type { DatabaseSync, LibSqlClient };
 
@@ -34,6 +35,7 @@ export interface HopeDatabase {
   run(sql: string, params?: any[]): Promise<{ changes: number; lastInsertRowid: number | bigint }>;
   exec(sql: string): Promise<void>;
   batch(statements: Array<{ sql: string; args?: any[] } | string>): Promise<any[]>;
+  withActor<T>(actor: string, fn: (txDb: HopeDatabase) => Promise<T>): Promise<T>;
   isTurso: boolean;
   isPostgres: boolean;
   isReadOnly: boolean;
@@ -490,6 +492,60 @@ export function getHopeDb(): HopeDatabase {
           client.release();
         }
       },
+
+      async withActor<T>(actor: string, fn: (txDb: HopeDatabase) => Promise<T>): Promise<T> {
+        const client: PoolClient = await pool.connect();
+        try {
+          return await executeWithActorOnPgClient(client, actor, async (runQuery) => {
+            const txDb: HopeDatabase = {
+              isTurso: false,
+              isPostgres: true,
+              isReadOnly: false,
+              engine: 'postgres',
+              pgPool: pool,
+              async query<Q = any>(sql: string, params?: any[]): Promise<Q[]> {
+                const adapted = adaptSqlForPostgres(sql);
+                const res = await runQuery(adapted, params || []);
+                return res.rows.map(normalizePgRow) as Q[];
+              },
+              async get<Q = any>(sql: string, params?: any[]): Promise<Q | null> {
+                const adapted = adaptSqlForPostgres(sql);
+                const res = await runQuery(adapted, params || []);
+                return res.rows[0] ? (normalizePgRow(res.rows[0]) as Q) : null;
+              },
+              async run(sql: string, params?: any[]): Promise<{ changes: number; lastInsertRowid: number | bigint }> {
+                const adapted = adaptSqlForPostgres(sql);
+                const res = await runQuery(adapted, params || []);
+                return {
+                  changes: res.rowCount ?? 0,
+                  lastInsertRowid: 0,
+                };
+              },
+              async exec(sql: string): Promise<void> {
+                await runQuery(sql);
+              },
+              async batch(statements: Array<{ sql: string; args?: any[] } | string>): Promise<any[]> {
+                const results = [];
+                for (const stmt of statements) {
+                  if (typeof stmt === 'string') {
+                    results.push(await runQuery(stmt));
+                  } else {
+                    const adapted = adaptSqlForPostgres(stmt.sql);
+                    results.push(await runQuery(adapted, stmt.args || []));
+                  }
+                }
+                return results;
+              },
+              async withActor<U>(_innerActor: string, innerFn: (dbArg: HopeDatabase) => Promise<U>): Promise<U> {
+                return innerFn(txDb);
+              },
+            };
+            return await fn(txDb);
+          });
+        } finally {
+          client.release();
+        }
+      },
     };
 
     return asyncDbInstance;
@@ -545,6 +601,10 @@ export function getHopeDb(): HopeDatabase {
       const formatted = statements.map((s) => (typeof s === 'string' ? { sql: s, args: [] } : s));
       const res = await client.batch(formatted, 'write');
       return res;
+    },
+
+    async withActor<T>(_actor: string, fn: (txDb: HopeDatabase) => Promise<T>): Promise<T> {
+      return fn(this);
     },
   };
 
