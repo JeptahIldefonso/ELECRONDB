@@ -38,8 +38,11 @@ export default function LoginPage() {
       const params = new URLSearchParams(window.location.search);
       const urlError = params.get('error');
       const verified = params.get('verified');
+      const blocked = params.get('blocked');
 
-      if (verified === '1') {
+      if (blocked === '1') {
+        setError('Your account has been blocked by an administrator.');
+      } else if (verified === '1') {
         setSuccessMessage('Email verified successfully! Welcome to ElectronDB ERP. Please sign in.');
       } else if (urlError === 'verify_failed') {
         setError('That verification link is invalid or has expired. You can resend a fresh link below.');
