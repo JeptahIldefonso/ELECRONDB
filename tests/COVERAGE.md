@@ -10,25 +10,25 @@ This document maps all sprint testing deliverables and acceptance test cases fro
 | :--- | :--- | :---: | :--- |
 | **S1-TST-01** | Sprint 1 Test Plan & Acceptance Criteria | **Manual-only** | Documented in `tests/COVERAGE.md` and Sprint Plan |
 | **S1-TST-02** | Register, login, session, set/reset password rules, rights audit | **Automated** | `tests/unit/validation.test.ts`, `tests/unit/auth-session.test.ts`, `tests/unit/rights-diff.test.ts` |
-| **S1-TST-03** | User Management, safety guards, and last-superadmin protection | **Not covered yet** | Rights checked in `tests/unit/permissions.test.ts`; last-superadmin guard test planned for Stage 6 |
+| **S1-TST-03** | User Management, safety guards, blocked accounts, and last-superadmin protection | **Automated** | `tests/unit/user-safety.test.ts`, `tests/unit/blocked-user.test.ts`, `tests/unit/permissions.test.ts`, `e2e/auth-smoke.spec.ts` |
 | **S1-TST-04** | Permission Matrix: 36 rights across all 6 modules (Superadmin/Admin/User) | **Automated** | `tests/unit/permissions.test.ts` |
-| **S1-TST-05** | Automated smoke test: login and protected route redirects | **Automated** | `e2e/auth-smoke.spec.ts` |
+| **S1-TST-05** | Automated smoke test: login, protected route redirects, receipts, employee detail | **Automated** | `e2e/auth-smoke.spec.ts` |
 | **S1-TST-06** | Bug reports and regression verification | **Manual-only** | Verified manually via GitHub Issues tracking |
 | **S2-TST-01** | Customer module test cases & validation constraints | **Manual-only** | Form boundary validation verified manually in UI |
-| **S2-TST-02** | Product & price history effective date tests | **Manual-only** | Effective date chronology verified manually in UI/DB |
-| **S2-TST-03** | Soft-delete and child integrity checks (delete blocked by active children) | **Not covered yet** | Schema trigger checks planned for Stage 4 |
+| **S2-TST-02** | Product & price history effective date tests | **Automated** | `tests/unit/sales-price-lookup.test.ts` |
+| **S2-TST-03** | Soft-delete and child integrity checks (delete blocked by active children) | **Not covered yet** | DB trigger `trg_check_children()` active in PostgreSQL; unit integration test not yet written |
 | **S2-TST-04** | Per-right permission checks for Customer & Product (Add/Edit/Delete) | **Automated** | `tests/unit/permissions.test.ts` |
-| **S2-TST-05** | Regression test of Sprint 1 foundation | **Automated** | `tests/unit/permissions.test.ts`, `tests/unit/auth-session.test.ts` |
+| **S2-TST-05** | Regression test of Sprint 1 foundation | **Automated** | `tests/unit/permissions.test.ts`, `tests/unit/auth-session.test.ts`, `tests/unit/with-actor.test.ts` |
 | **S2-TST-06** | Bug reports & schema fix verification | **Manual-only** | Verified manually against database schema |
 | **S3-TST-01** | Department & Job CRUD verification | **Manual-only** | Tested manually via HR module UI |
 | **S3-TST-02** | Employee CRUD & supervisor hierarchy | **Manual-only** | Tested manually via Employee profile & reporting tree |
-| **S3-TST-03** | Job history chronological timeline & duplicate effective dates | **Manual-only** | Tested manually via Job History UI |
+| **S3-TST-03** | Job history chronological timeline & duplicate effective dates | **Automated** | `tests/unit/hr-validation.test.ts` |
 | **S3-TST-04** | Salary visibility & HR per-right permission tests (`view_job_history`) | **Automated** | `tests/unit/permissions.test.ts` |
 | **S3-TST-05** | Regression test of Sprints 1-2 | **Automated** | `tests/unit/permissions.test.ts` |
 | **S3-TST-06** | Bug reports & foreign key integrity checks | **Manual-only** | Foreign key relations verified manually in DB |
-| **S4-TST-01** | Sales transactions & line item unit price auto-fill as of sales date | **Manual-only** | Tested manually via POS transaction UI |
-| **S4-TST-02** | Payment balance calculation per transaction & customer | **Manual-only** | Balance rollups verified manually in Sales & Payments UI |
-| **S4-TST-03** | Reports suite: 7 canonical reports validation & export | **Manual-only** | Tested manually across all 7 reports and CSV export |
+| **S4-TST-01** | Sales transactions & line item unit price auto-fill as of sales date | **Automated** | `tests/unit/sales-price-lookup.test.ts` |
+| **S4-TST-02** | Payment balance calculation, overpayment & date validation | **Automated** | `tests/unit/payment-balance.test.ts` |
+| **S4-TST-03** | Reports suite: 7 canonical reports PHP formatting & UI alignment | **Automated** | `tests/unit/reports-format.test.ts` |
 | **S4-TST-04** | End-to-end integration: register, verify, login, rights, sell, report | **Not covered yet** | Full cross-module flow requires Stages 2–6 migrations |
 | **S4-TST-05** | Full system regression across all 10 canonical tables | **Manual-only** | Database schema verification via `scripts/verify-db.mjs` |
 | **S4-TST-06** | Final test sign-off & acceptance summary | **Manual-only** | Documented in Sprint Acceptance Review |

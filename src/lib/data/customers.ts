@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { getHopeDb } from '@/lib/hope-db';
+import { computeSaleBalance, roundCurrency, suggestNextOrNo } from '@/lib/payment-balance';
 
 export interface CustomerItem {
   custNo: string;
@@ -42,7 +43,9 @@ export interface CustomerDetailData {
   };
   summary: {
     ordersPlaced: number;
+    totalBilled?: number;
     totalPaid: number;
+    totalBalance?: number;
     paymentCount: number;
     unpaidOrders: number;
     lastPaymentDate: string | null;
@@ -58,7 +61,11 @@ export interface CustomerDetailData {
   eligibleTransactions: {
     transNo: string | number;
     salesDate: string;
+    saleTotal?: number;
+    paidAmount?: number;
+    remainingBalance?: number;
   }[];
+  nextSuggestedOrNo?: string;
 }
 
 export interface PaymentLedgerItem {
@@ -183,6 +190,139 @@ export async function getCustomersPageData(): Promise<{
       nextSuggestedCustNo,
     },
     recentAudits,
+  };
+}
+
+function toIsoDate(val: any): string {
+  if (!val) return '';
+  if (val instanceof Date) return val.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+  return String(val).trim().slice(0, 10);
+}
+
+/**
+ * Loads customer master info, itemized active PAYMENT ledger, billed vs paid totals,
+ * and unpaid eligible SALES transactions for balance view and payment recording.
+ */
+export async function getCustomerDetailData(custNo: string): Promise<CustomerDetailData | null> {
+  const cleanCustNo = String(custNo || '').trim().toUpperCase();
+  if (!cleanCustNo) return null;
+
+  const db = getHopeDb();
+  const cust = await db.get<any>(
+    `SELECT custNo, custName, address, payterm, is_deleted FROM CUSTOMER WHERE UPPER(custNo) = ?`,
+    [cleanCustNo]
+  );
+  if (!cust) return null;
+
+  const canonicalCustNo = String(cust.custNo ?? cust.custno ?? cleanCustNo);
+
+  const [salesRows, paymentRows, allOrRows] = await Promise.all([
+    db.query<any>(
+      `
+      SELECT 
+        s.transNo,
+        s.salesDate,
+        (
+          SELECT COALESCE(SUM(
+            sd.quantity * COALESCE((
+              SELECT ph.unitPrice
+              FROM PRICEHIST ph
+              WHERE ph.prodCode = sd.prodCode
+                AND ph.effDate <= s.salesDate
+                AND ph.is_deleted = 0
+              ORDER BY ph.effDate DESC
+              LIMIT 1
+            ), 0)
+          ), 0)
+          FROM SALESDETAIL sd
+          WHERE sd.transNo = s.transNo AND sd.is_deleted = 0
+        ) AS saleTotal
+      FROM SALES s
+      WHERE s.custNo = ? AND s.is_deleted = 0
+      ORDER BY s.salesDate DESC, s.transNo DESC
+      `,
+      [canonicalCustNo]
+    ),
+    db.query<any>(
+      `
+      SELECT p.ORNo, p.payDate, p.amount, p.transNo
+      FROM PAYMENT p
+      JOIN SALES s ON s.transNo = p.transNo
+      WHERE s.custNo = ? AND p.is_deleted = 0 AND s.is_deleted = 0
+      ORDER BY p.payDate DESC, p.ORNo DESC
+      `,
+      [canonicalCustNo]
+    ),
+    db.query<any>('SELECT ORNo FROM PAYMENT ORDER BY ORNo DESC LIMIT 50'),
+  ]);
+
+  const paidByTrans = new Map<string, number>();
+  const paymentHistory = paymentRows.map((r: any) => {
+    const transKey = String(r.transNo ?? r.transno ?? '');
+    const amt = Number(r.amount || 0);
+    paidByTrans.set(transKey, roundCurrency((paidByTrans.get(transKey) || 0) + amt));
+    return {
+      orNo: String(r.ORNo ?? r.orno ?? ''),
+      payDate: toIsoDate(r.payDate ?? r.paydate),
+      amount: amt,
+      transNo: transKey,
+    };
+  });
+
+  let totalBilled = 0;
+  let totalPaid = 0;
+  let unpaidOrders = 0;
+  let earliestSaleDate: string | null = null;
+  const eligibleTransactions: CustomerDetailData['eligibleTransactions'] = [];
+
+  for (const s of salesRows) {
+    const tNo = String(s.transNo ?? s.transno ?? '');
+    const sDate = toIsoDate(s.salesDate ?? s.salesdate);
+    const saleTotal = Number(s.saleTotal ?? s.saletotal ?? 0);
+    const paidForSale = paidByTrans.get(tNo) || 0;
+    const bal = computeSaleBalance(saleTotal, [{ amount: paidForSale }]);
+
+    totalBilled = roundCurrency(totalBilled + bal.saleTotal);
+    totalPaid = roundCurrency(totalPaid + bal.totalPaid);
+    if (!bal.isPaidInFull && bal.saleTotal > 0) {
+      unpaidOrders += 1;
+      eligibleTransactions.push({
+        transNo: tNo,
+        salesDate: sDate,
+        saleTotal: bal.saleTotal,
+        paidAmount: bal.totalPaid,
+        remainingBalance: bal.remainingBalance,
+      });
+    }
+    if (sDate && (!earliestSaleDate || sDate < earliestSaleDate)) {
+      earliestSaleDate = sDate;
+    }
+  }
+
+  const allOrPaid = roundCurrency(paymentHistory.reduce((acc, p) => acc + p.amount, 0));
+  const totalBalance = roundCurrency(Math.max(0, totalBilled - allOrPaid));
+
+  return {
+    customer: {
+      custNo: canonicalCustNo,
+      custName: String(cust.custName ?? cust.custname ?? ''),
+      address: String(cust.address ?? ''),
+      payTerms: String(cust.payterm ?? 'COD'),
+    },
+    summary: {
+      ordersPlaced: salesRows.length,
+      totalBilled,
+      totalPaid: allOrPaid,
+      totalBalance,
+      paymentCount: paymentHistory.length,
+      unpaidOrders,
+      lastPaymentDate: paymentHistory[0]?.payDate || null,
+      lastPaymentOrNo: paymentHistory[0]?.orNo || null,
+      customerSince: earliestSaleDate,
+    },
+    paymentHistory,
+    eligibleTransactions,
+    nextSuggestedOrNo: suggestNextOrNo(allOrRows.map((r: any) => String(r.ORNo ?? r.orno ?? ''))),
   };
 }
 
