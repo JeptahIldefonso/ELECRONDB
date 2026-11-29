@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getHopeDb, sanitizeDbError, isDatabaseReadOnly, type HopeDatabase } from '@/lib/hope-db';
 import { getCurrentUser, checkUserPermission } from './auth';
+import { validateUniqueEffDate } from '@/lib/hr-validation';
 
 function getSqliteDb(): HopeDatabase {
   return getHopeDb();
@@ -664,6 +665,19 @@ export async function addJobHistoryAction(input: JobHistoryInput) {
       return { error: `Effective date (${validated.effDate}) cannot be earlier than hire date (${emp.hireDate}).` };
     }
 
+    // Check active duplicate effective date per employee (S3-DBA-02)
+    const activeDatesRows = await db.query<any>(
+      'SELECT effDate FROM JOBHISTORY WHERE empNo = ? AND is_deleted = 0',
+      [cleanEmpNo]
+    );
+    const uniqueCheck = validateUniqueEffDate(
+      activeDatesRows.map((r: any) => r.effDate ?? r.effdate),
+      validated.effDate
+    );
+    if (!uniqueCheck.valid) {
+      return { error: uniqueCheck.error || 'Duplicate effective date.' };
+    }
+
     // Check composite primary key (empNo, jobCode, effDate)
     const existing = await db.get<any>(`
       SELECT is_deleted FROM JOBHISTORY 
@@ -820,6 +834,18 @@ export async function restoreJobHistoryAction(empNo: string, jobCode: string, ef
     `, [cleanEmpNo, cleanJobCode, cleanEffDate]);
 
     if (!existing) return { error: 'Job history record not found.' };
+
+    const activeDatesRows = await db.query<any>(
+      'SELECT effDate FROM JOBHISTORY WHERE empNo = ? AND is_deleted = 0 AND jobCode <> ?',
+      [cleanEmpNo, cleanJobCode]
+    );
+    const uniqueCheck = validateUniqueEffDate(
+      activeDatesRows.map((r: any) => r.effDate ?? r.effdate),
+      cleanEffDate
+    );
+    if (!uniqueCheck.valid) {
+      return { error: uniqueCheck.error || 'Duplicate effective date.' };
+    }
 
     await db.run(`
       UPDATE JOBHISTORY
