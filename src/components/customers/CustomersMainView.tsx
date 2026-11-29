@@ -7,8 +7,18 @@ import { Modal } from '@/components/ui/Modal';
 import { RightSideKpiPanel, type KpiCardItem } from '@/components/ui/RightSideKpiPanel';
 import { AddCustomerModal } from './AddCustomerModal';
 import { EditCustomerModal } from './EditCustomerModal';
-import { deleteCustomerAction, restoreCustomerAction } from '@/app/actions/customers';
-import type { CustomerItem, CustomerMetrics, CustomerAuditLogItem } from '@/lib/data/customers';
+import { CustomerDetailPanel } from './CustomerDetailPanel';
+import {
+  deleteCustomerAction,
+  restoreCustomerAction,
+  getCustomerDetailAction,
+} from '@/app/actions/customers';
+import type {
+  CustomerItem,
+  CustomerMetrics,
+  CustomerAuditLogItem,
+  CustomerDetailData,
+} from '@/lib/data/customers';
 import {
   Search,
   UserPlus,
@@ -21,12 +31,14 @@ import {
   ChevronRight,
   History,
   FileText,
+  Receipt,
 } from 'lucide-react';
 
 interface CustomersMainViewProps {
   initialCustomers: CustomerItem[];
   metrics: CustomerMetrics;
   recentAudits?: CustomerAuditLogItem[];
+  initialCustomerDetail?: CustomerDetailData | null;
   userRole?: string;
   userRights?: string[];
 }
@@ -35,6 +47,7 @@ export function CustomersMainView({
   initialCustomers,
   metrics,
   recentAudits = [],
+  initialCustomerDetail = null,
   userRole = 'admin',
   userRights = [],
 }: CustomersMainViewProps) {
@@ -58,12 +71,31 @@ export function CustomersMainView({
   const [pageSize, setPageSize] = useState<number>(10);
   const [currentPage, setCurrentPage] = useState<number>(1);
 
-  // Modals
+  // Modals & Payment Drawer
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<CustomerItem | null>(null);
   const [deletingCustomer, setDeletingCustomer] = useState<CustomerItem | null>(null);
+  const [selectedDetail, setSelectedDetail] = useState<CustomerDetailData | null>(initialCustomerDetail);
+  const [loadingDetailCustNo, setLoadingDetailCustNo] = useState<string | null>(null);
   const [isAuditModalOpen, setIsAuditModalOpen] = useState(false);
   const [auditTab, setAuditTab] = useState<'roster' | 'logs'>('roster');
+
+  const handleOpenCustomerPayments = async (custNo: string) => {
+    setActionError(null);
+    setLoadingDetailCustNo(custNo);
+    try {
+      const res = await getCustomerDetailAction(custNo);
+      if (res.success && res.data) {
+        setSelectedDetail(res.data);
+      } else {
+        setActionError(res.error || 'Failed to load customer payment ledger.');
+      }
+    } catch {
+      setActionError('Failed to load customer payment ledger.');
+    } finally {
+      setLoadingDetailCustNo(null);
+    }
+  };
 
   // Action status
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -404,6 +436,15 @@ export function CustomersMainView({
                             <div className="inline-flex items-center justify-end gap-1.5">
                               {!isDeleted ? (
                                 <>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenCustomerPayments(cust.custNo)}
+                                    disabled={loadingDetailCustNo === cust.custNo}
+                                    className="px-2.5 py-1 text-xs rounded border border-emerald-200 dark:border-emerald-900/60 bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors shadow-2xs inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                  >
+                                    <Receipt className="h-3 w-3" />
+                                    <span>{loadingDetailCustNo === cust.custNo ? 'Loading...' : 'Payments'}</span>
+                                  </button>
                                   {canEdit && (
                                     <button
                                       type="button"
@@ -520,6 +561,18 @@ export function CustomersMainView({
           isOpen={Boolean(editingCustomer)}
           onClose={() => setEditingCustomer(null)}
           customer={editingCustomer}
+        />
+      )}
+
+      {/* Customer Payments & Balance Drawer */}
+      {selectedDetail && (
+        <CustomerDetailPanel
+          customerData={selectedDetail}
+          onClose={() => setSelectedDetail(null)}
+          userRole={userRole}
+          userRights={userRights}
+          onRefreshDetail={() => handleOpenCustomerPayments(String(selectedDetail.customer.custNo))}
+          isDrawer={true}
         />
       )}
 

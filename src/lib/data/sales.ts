@@ -1,4 +1,5 @@
 import { getHopeDb, type HopeDatabase } from '@/lib/hope-db';
+import { computeSaleBalance, suggestNextOrNo } from '@/lib/payment-balance';
 
 // ========================================================================
 // TYPES & CONTRACTS (Section 3.6 Sales: Master-Detail)
@@ -117,6 +118,24 @@ export interface SaleDetailData {
   sale: SalesSummaryItem;
   items: SaleLineItem[];
   payments: SaleReceiptItem[];
+  paidAmount?: number;
+  remainingBalance?: number;
+  nextSuggestedOrNo?: string;
+}
+
+export interface OfficialReceiptDetail {
+  orNo: string;
+  payDate: string;
+  amount: number;
+  transNo: string;
+  salesDate: string;
+  custNo: string;
+  custName: string;
+  custAddress: string;
+  payTerms: string;
+  saleTotal: number;
+  totalPaidOnSale: number;
+  remainingBalance: number;
 }
 
 export interface SalesSummaryMetrics extends SalesMetrics {
@@ -480,10 +499,39 @@ export async function getSaleDetailData(transNo: string | number): Promise<SaleD
   });
 
   const totalAmount = items.reduce((sum, item) => sum + item.lineAmount, 0);
+  const saleIsDeleted = Boolean(saleRow.is_deleted === 1 || saleRow.is_deleted === true);
+
+  const formatDateVal = (v: any) => {
+    if (!v) return '';
+    if (v instanceof Date) return v.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+    return String(v).trim().slice(0, 10);
+  };
+
+  const [paymentRows, orRows] = await Promise.all([
+    db.query<any>(
+      `
+      SELECT ORNo, payDate, amount, transNo
+      FROM PAYMENT
+      WHERE transNo = ? AND is_deleted = 0
+      ORDER BY payDate DESC, ORNo DESC
+      `,
+      [String(saleRow.transNo)]
+    ),
+    db.query<any>('SELECT ORNo FROM PAYMENT ORDER BY ORNo DESC LIMIT 50'),
+  ]);
+
+  const payments: SaleReceiptItem[] = paymentRows.map((p: any) => ({
+    orNo: String(p.ORNo ?? p.orno ?? ''),
+    payDate: formatDateVal(p.payDate ?? p.paydate),
+    amount: Number(p.amount || 0),
+    transNo: String(p.transNo ?? p.transno ?? ''),
+  }));
+
+  const balance = computeSaleBalance(saleIsDeleted ? 0 : totalAmount, payments);
 
   const sale: SalesSummaryItem = {
     transNo: String(saleRow.transNo),
-    salesDate: String(saleRow.salesDate || ''),
+    salesDate: formatDateVal(saleRow.salesDate),
     custNo: String(saleRow.custNo || ''),
     custName: String(saleRow.custName || ''),
     custAddress: String(saleRow.custAddress || ''),
@@ -495,15 +543,69 @@ export async function getSaleDetailData(transNo: string | number): Promise<SaleD
     deptName: String(saleRow.deptName || ''),
     itemCount: items.length,
     lineCount: items.length,
-    totalAmount: saleRow.is_deleted ? 0 : totalAmount,
-    isDeleted: Boolean(saleRow.is_deleted),
-    status: saleRow.is_deleted ? 'Inactive' : 'Active',
+    totalAmount: saleIsDeleted ? 0 : totalAmount,
+    isDeleted: saleIsDeleted,
+    status: saleIsDeleted ? 'Inactive' : 'Active',
     stamp: saleRow.stamp ? String(saleRow.stamp) : null,
   };
 
   return {
     sale,
     items,
-    payments: [],
+    payments,
+    paidAmount: balance.totalPaid,
+    remainingBalance: balance.remainingBalance,
+    nextSuggestedOrNo: suggestNextOrNo(orRows.map((r: any) => String(r.ORNo ?? r.orno ?? ''))),
+  };
+}
+
+export async function getReceiptDetail(orNo: string): Promise<OfficialReceiptDetail | null> {
+  const cleanOr = String(orNo || '').trim().toUpperCase();
+  if (!cleanOr) return null;
+
+  const db = getSqliteDb();
+  const row = await db.get<any>(
+    `
+    SELECT 
+      p.ORNo,
+      p.payDate,
+      p.amount,
+      p.transNo,
+      s.salesDate,
+      s.custNo,
+      c.custName,
+      c.address AS custAddress,
+      c.payterm AS payTerms
+    FROM PAYMENT p
+    LEFT JOIN SALES s ON s.transNo = p.transNo
+    LEFT JOIN CUSTOMER c ON c.custNo = s.custNo
+    WHERE UPPER(p.ORNo) = ? AND p.is_deleted = 0
+    `,
+    [cleanOr]
+  );
+
+  if (!row) return null;
+
+  const transNo = String(row.transNo ?? row.transno ?? '');
+  const saleData = transNo ? await getSaleDetailData(transNo) : null;
+  const formatDateVal = (v: any) => {
+    if (!v) return '';
+    if (v instanceof Date) return v.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+    return String(v).trim().slice(0, 10);
+  };
+
+  return {
+    orNo: String(row.ORNo ?? row.orno ?? cleanOr),
+    payDate: formatDateVal(row.payDate ?? row.paydate),
+    amount: Number(row.amount || 0),
+    transNo,
+    salesDate: formatDateVal(row.salesDate ?? row.salesdate),
+    custNo: String(row.custNo ?? row.custno ?? ''),
+    custName: String(row.custName ?? row.custname ?? ''),
+    custAddress: String(row.custAddress ?? row.custaddress ?? ''),
+    payTerms: String(row.payTerms ?? row.payterms ?? 'COD'),
+    saleTotal: saleData?.sale.totalAmount ?? 0,
+    totalPaidOnSale: saleData?.paidAmount ?? Number(row.amount || 0),
+    remainingBalance: saleData?.remainingBalance ?? 0,
   };
 }

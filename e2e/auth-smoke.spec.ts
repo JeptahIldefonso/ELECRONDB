@@ -42,4 +42,23 @@ test.describe('Authentication & Route Protection Smoke Tests', () => {
       await expect(page.getByRole('heading', { name: /Create your account/i })).toBeVisible();
     }
   });
+
+  test('Unauthenticated visit to /receipts/[orNo] redirects to /login', async ({ page }) => {
+    await page.goto('/receipts/OR000165');
+    await page.waitForURL(/\/login/);
+    expect(page.url()).toContain('/login');
+  });
+
+  test('Unauthenticated visit to /employees/[empNo] redirects to /login', async ({ page }) => {
+    await page.goto('/employees/00001');
+    await page.waitForURL(/\/login/);
+    expect(page.url()).toContain('/login');
+  });
+
+  test('Login page renders blocked banner when redirected with blocked=1', async ({ page }) => {
+    await page.goto('/login?blocked=1');
+    await expect(
+      page.getByText(/Your account has been blocked by an administrator\./i)
+    ).toBeVisible();
+  });
 });
