@@ -536,6 +536,7 @@ export function ProductsMainView({
           product={pricingProduct}
           priceRecords={initialPriceHistory}
           userRole={userRole}
+          userRights={userRights}
         />
       )}
 

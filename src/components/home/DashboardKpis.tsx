@@ -28,13 +28,21 @@ export function DashboardKpis({ kpis, layout = 'grid' }: DashboardKpisProps) {
   const hasTransactions = typeof kpis?.totalTransactions === 'number';
   const hasPayments = typeof kpis?.totalPayments === 'number' && !isNaN(kpis.totalPayments);
   const hasEmployees = typeof kpis?.activeEmployees === 'number';
+  const totalCustomersCount = kpis.totalCustomers ?? kpis.customerDistribution?.length ?? 0;
+  const totalReceiptsCount = kpis.totalReceipts ?? kpis.paymentsAudit?.length ?? 0;
+  const totalEmployeesCount = kpis.totalEmployees ?? kpis.employeesAudit?.length ?? kpis.activeEmployees;
+  const separatedEmployeesCount =
+    kpis.separatedEmployees ?? Math.max(0, totalEmployeesCount - kpis.activeEmployees);
+  const openBalanceDisplay =
+    kpis.openBalanceFormatted ||
+    formatPHP(Math.max(0, (kpis.totalSales || 0) - (kpis.totalPayments || 0)));
 
   const cards: KpiCardItem[] = [
     {
       id: 'sales',
       title: 'TOTAL SALES',
       value: hasSales ? kpis.totalSalesFormatted : '—',
-      subtext: hasSales ? `${kpis.totalTransactions} canonical transactions` : 'No data available',
+      subtext: hasSales ? `${kpis.totalTransactions} transactions` : 'No data available',
       icon: ShoppingBag,
       onClick: hasSales ? () => setActiveAudit('sales') : undefined,
       clickable: hasSales,
@@ -43,7 +51,11 @@ export function DashboardKpis({ kpis, layout = 'grid' }: DashboardKpisProps) {
       id: 'transactions',
       title: 'TOTAL TRANSACTIONS',
       value: hasTransactions ? kpis.totalTransactions.toLocaleString() : '—',
-      subtext: hasTransactions ? 'Across 82 customer accounts' : 'No data available',
+      subtext: hasTransactions
+        ? totalCustomersCount > 0
+          ? `Across ${totalCustomersCount} customer accounts`
+          : kpis.transactionsGrowth
+        : 'No data available',
       icon: Calculator,
       onClick: hasTransactions ? () => setActiveAudit('transactions') : undefined,
       clickable: hasTransactions,
@@ -52,7 +64,7 @@ export function DashboardKpis({ kpis, layout = 'grid' }: DashboardKpisProps) {
       id: 'payments',
       title: 'TOTAL PAYMENTS',
       value: hasPayments ? kpis.totalPaymentsFormatted : '—',
-      subtext: hasPayments ? '165 official receipts' : 'No data available',
+      subtext: hasPayments ? `${totalReceiptsCount} official receipts` : 'No data available',
       icon: Receipt,
       onClick: hasPayments ? () => setActiveAudit('payments') : undefined,
       clickable: hasPayments,
@@ -61,7 +73,9 @@ export function DashboardKpis({ kpis, layout = 'grid' }: DashboardKpisProps) {
       id: 'employees',
       title: 'ACTIVE EMPLOYEES',
       value: hasEmployees ? kpis.activeEmployees.toString() : '—',
-      subtext: hasEmployees ? `${kpis.activeEmployees} active of 32 staff` : 'No data available',
+      subtext: hasEmployees
+        ? `${kpis.activeEmployees} active of ${totalEmployeesCount} staff`
+        : 'No data available',
       icon: Users,
       onClick: hasEmployees ? () => setActiveAudit('employees') : undefined,
       clickable: hasEmployees,
@@ -96,7 +110,7 @@ export function DashboardKpis({ kpis, layout = 'grid' }: DashboardKpisProps) {
             </div>
             <div className="text-right sm:border-l sm:border-white/10 sm:pl-4">
               <div className="text-[11px] font-mono text-slate-300">Total Transactions</div>
-              <div className="text-lg font-bold font-mono text-white">15 orders</div>
+              <div className="text-lg font-bold font-mono text-white">{kpis.totalTransactions} orders</div>
             </div>
           </div>
 
@@ -272,7 +286,7 @@ export function DashboardKpis({ kpis, layout = 'grid' }: DashboardKpisProps) {
                 Outstanding Balance
               </div>
               <div className="text-lg font-bold font-mono text-amber-400 mt-0.5">
-                ₱480,480.00
+                {openBalanceDisplay}
               </div>
             </div>
           </div>
@@ -344,7 +358,7 @@ export function DashboardKpis({ kpis, layout = 'grid' }: DashboardKpisProps) {
                 Active Staff
               </div>
               <div className="text-xl font-bold font-mono text-white mt-0.5">
-                10 Total Staff &minus; 2 Separations = 8 Active
+                {totalEmployeesCount} Total Staff &minus; {separatedEmployeesCount} Separations = {kpis.activeEmployees} Active staff
               </div>
             </div>
           </div>

@@ -44,6 +44,11 @@ export interface HomeKPIData {
   transactionsGrowth: string;
   totalPayments: number;
   totalPaymentsFormatted: string;
+  openBalanceFormatted?: string;
+  totalCustomers?: number;
+  totalReceipts?: number;
+  totalEmployees?: number;
+  separatedEmployees?: number;
   paymentsGrowth: string;
   activeEmployees: number;
   employeesGrowth: string;
@@ -117,6 +122,11 @@ export async function getHomeSummary(forceFailure = false): Promise<HomeSummaryR
     transactionsGrowth: '82 customers • Jun 2010 – Apr 2011',
     totalPayments: 665326.58,
     totalPaymentsFormatted: '₱665,326.58',
+    openBalanceFormatted: '₱23,608.89',
+    totalCustomers: 82,
+    totalReceipts: 165,
+    totalEmployees: 32,
+    separatedEmployees: 5,
     paymentsGrowth: '165 receipts • ₱23,608.89 open balance',
     activeEmployees: 27,
     employeesGrowth: '27 active of 32 staff (5 separated)',
@@ -238,29 +248,39 @@ export async function getHomeSummary(forceFailure = false): Promise<HomeSummaryR
 
       // Dynamic KPIs directly from canonical tables & views
       try {
-        const [revRow, payRow, empRow] = await Promise.all([
+        const [revRow, payRow, empRow, custCountRow] = await Promise.all([
           db.get<any>('SELECT SUM(totalAmount) as totalRev, count(*) as totalTrans FROM v_sales_summary'),
-          db.get<any>('SELECT SUM(amount) as totalPaid FROM PAYMENT'),
-          db.get<any>('SELECT count(*) as totalEmp FROM EMPLOYEE WHERE sepDate IS NULL'),
+          db.get<any>('SELECT SUM(amount) as totalPaid, count(*) as receiptCnt FROM PAYMENT WHERE is_deleted = 0'),
+          db.get<any>('SELECT count(*) as totalAll, SUM(CASE WHEN sepDate IS NULL THEN 1 ELSE 0 END) as activeEmp, SUM(CASE WHEN sepDate IS NOT NULL THEN 1 ELSE 0 END) as sepEmp FROM EMPLOYEE WHERE is_deleted = 0'),
+          db.get<any>('SELECT count(*) as totalCust FROM CUSTOMER WHERE is_deleted = 0'),
         ]);
 
         const totalSales = Number(revRow?.totalRev || 0);
         const totalTransactions = Number(revRow?.totalTrans || 0);
         const totalPayments = Number(payRow?.totalPaid || 0);
-        const activeEmployees = Number(empRow?.totalEmp || 0);
+        const totalReceipts = Number(payRow?.receiptCnt || counts.PAYMENT || 0);
+        const totalCustomers = Number(custCountRow?.totalCust || counts.CUSTOMER || 0);
+        const activeEmployees = Number(empRow?.activeEmp || 0);
+        const separatedEmployees = Number(empRow?.sepEmp || 0);
+        const totalEmployees = Number(empRow?.totalAll || (activeEmployees + separatedEmployees));
 
         kpis.totalSales = totalSales;
         kpis.totalSalesFormatted = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(totalSales);
         kpis.salesGrowth = `Sum of ${totalTransactions} transactions • Click to audit`;
         kpis.totalTransactions = totalTransactions;
-        kpis.transactionsGrowth = '82 customers • Jun 2010 – Apr 2011';
+        kpis.totalCustomers = totalCustomers;
+        kpis.transactionsGrowth = `${totalCustomers} customer accounts`;
         kpis.totalPayments = totalPayments;
         kpis.totalPaymentsFormatted = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(totalPayments);
+        kpis.totalReceipts = totalReceipts;
         const openBalance = Math.max(0, totalSales - totalPayments);
         const openBalStr = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(openBalance);
-        kpis.paymentsGrowth = `165 receipts • ${openBalStr} open balance`;
+        kpis.openBalanceFormatted = openBalStr;
+        kpis.paymentsGrowth = `${totalReceipts} receipts • ${openBalStr} open balance`;
         kpis.activeEmployees = activeEmployees;
-        kpis.employeesGrowth = `${activeEmployees} active of 32 staff (5 separated)`;
+        kpis.totalEmployees = totalEmployees;
+        kpis.separatedEmployees = separatedEmployees;
+        kpis.employeesGrowth = `${activeEmployees} active of ${totalEmployees} staff (${separatedEmployees} separated)`;
 
         // Detailed Audit Calculations for interactive modals
         try {
