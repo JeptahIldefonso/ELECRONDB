@@ -67,15 +67,18 @@ export const getCurrentUser = cache(async function getCurrentUser(): Promise<Use
         let role: UserRole = 'User';
         let fullName = authEmail.split('@')[0] || 'User';
 
-        // Read role and name from public.app_users (Part B)
+        // Read role, name, and blocked state from public.app_users
         try {
           const { data: profile } = await supabase
             .from('app_users')
-            .select('role, full_name, username')
+            .select('role, full_name, username, is_blocked')
             .eq('id', authUserId)
             .single();
 
           if (profile) {
+            if (profile.is_blocked) {
+              return null;
+            }
             const r = String(profile.role).toLowerCase();
             role = r === 'superadmin' ? 'Superadmin' : r === 'admin' ? 'Admin' : 'User';
             fullName = profile.full_name || profile.username || fullName;
@@ -527,7 +530,8 @@ export async function createUserAction(data: {
       data.role,
       currentUser.fullName || currentUser.email || 'Admin',
       currentUser.role,
-      currentUser.id
+      currentUser.id,
+      data.password
     );
 
     if (res.success) {

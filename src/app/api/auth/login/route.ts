@@ -97,9 +97,16 @@ export async function POST(request: Request) {
   try {
     const { data: profile } = await supabase
       .from('app_users')
-      .select('role')
+      .select('role, is_blocked')
       .eq('id', data.user.id)
       .single();
+    if (profile?.is_blocked) {
+      await supabase.auth.signOut();
+      return NextResponse.json(
+        { ok: false, code: 'blocked', message: 'Your account has been blocked by an administrator.' },
+        { status: 403 }
+      );
+    }
     if (profile?.role) {
       role = profile.role;
     }
