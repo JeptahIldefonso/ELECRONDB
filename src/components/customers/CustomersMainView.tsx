@@ -352,14 +352,14 @@ export function CustomersMainView({
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-850/80 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                    <th scope="col" className="px-4 py-3 font-mono">CUST NO</th>
-                    <th scope="col" className="px-4 py-3">CUSTOMER NAME</th>
-                    <th scope="col" className="px-4 py-3">ADDRESS</th>
-                    <th scope="col" className="px-4 py-3">PAY TERMS</th>
-                    {isAdmin && <th scope="col" className="px-4 py-3">STATUS</th>}
-                    {isAdmin && <th scope="col" className="px-4 py-3">STAMP</th>}
-                    <th scope="col" className="px-4 py-3 text-right">ACTIONS</th>
+                  <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/80 text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                    <th scope="col" className="px-2 py-3 font-mono">CUST NO</th>
+                    <th scope="col" className="px-2 py-3">CUSTOMER NAME</th>
+                    <th scope="col" className="px-2 py-3">ADDRESS</th>
+                    <th scope="col" className="px-2 py-3">TERMS</th>
+                    {isAdmin && <th scope="col" className="px-2 py-3">STATUS</th>}
+                    {isAdmin && <th scope="col" className="px-2 py-3">STAMP</th>}
+                    <th scope="col" className="px-2 py-3 text-right">ACTIONS</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -386,38 +386,38 @@ export function CustomersMainView({
                           }`}
                         >
                           {/* CUST NO */}
-                          <td className="px-4 py-3 font-mono font-bold text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                          <td className="px-2 py-2.5 font-mono font-bold text-slate-800 dark:text-slate-200 whitespace-nowrap">
                             {cust.custNo}
                           </td>
 
                           {/* CUSTOMER NAME */}
-                          <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">
+                          <td className="px-2 py-2.5 font-medium text-slate-900 dark:text-slate-100 max-w-[125px] truncate" title={cust.custName}>
                             <span className={isDeleted ? 'line-through text-slate-500' : ''}>
                               {cust.custName}
                             </span>
                           </td>
 
                           {/* ADDRESS */}
-                          <td className="px-4 py-3 text-slate-600 dark:text-slate-300 max-w-xs truncate" title={cust.address}>
+                          <td className="px-2 py-2.5 text-slate-600 dark:text-slate-300 max-w-[130px] truncate" title={cust.address}>
                             {cust.address}
                           </td>
 
                           {/* PAY TERMS */}
-                          <td className="px-4 py-3 whitespace-nowrap">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                          <td className="px-2 py-2.5 whitespace-nowrap">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10.5px] font-mono bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                               {formatPayTermDisplay(cust.payterm)}
                             </span>
                           </td>
 
                           {/* STATUS (Item 4 in Fig 3.3 - Admin only) */}
                           {isAdmin && (
-                            <td className="px-4 py-3 whitespace-nowrap">
+                            <td className="px-2 py-2.5 whitespace-nowrap">
                               {isDeleted ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-900/50">
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-900/50">
                                   Inactive
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/50">
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/50">
                                   Active
                                 </span>
                               )}
@@ -426,21 +426,21 @@ export function CustomersMainView({
 
                           {/* STAMP (Item 5 in Fig 3.3 - Admin only) */}
                           {isAdmin && (
-                            <td className="px-4 py-3 text-[11px] font-mono text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                            <td className="px-2 py-2.5 text-[10.5px] font-mono text-slate-500 dark:text-slate-400 max-w-[95px] truncate whitespace-nowrap" title={cust.stamp || undefined}>
                               {cust.stamp || '—'}
                             </td>
                           )}
 
                           {/* ACTIONS (Figure 9 & Figure 10) */}
-                          <td className="px-4 py-3 text-right whitespace-nowrap">
-                            <div className="inline-flex items-center justify-end gap-1.5">
+                          <td className="px-2 py-2.5 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center justify-end gap-1">
                               {!isDeleted ? (
                                 <>
                                   <button
                                     type="button"
                                     onClick={() => handleOpenCustomerPayments(cust.custNo)}
                                     disabled={loadingDetailCustNo === cust.custNo}
-                                    className="px-2.5 py-1 text-xs rounded border border-emerald-200 dark:border-emerald-900/60 bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors shadow-2xs inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                    className="px-2 py-1 text-[11px] rounded border border-emerald-200 dark:border-emerald-900/60 bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors shadow-2xs inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                                   >
                                     <Receipt className="h-3 w-3" />
                                     <span>{loadingDetailCustNo === cust.custNo ? 'Loading...' : 'Payments'}</span>
@@ -449,7 +449,7 @@ export function CustomersMainView({
                                     <button
                                       type="button"
                                       onClick={() => setEditingCustomer(cust)}
-                                      className="px-2.5 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors shadow-2xs cursor-pointer"
+                                      className="px-2 py-1 text-[11px] rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors shadow-2xs cursor-pointer"
                                     >
                                       Edit
                                     </button>
@@ -458,7 +458,7 @@ export function CustomersMainView({
                                     <button
                                       type="button"
                                       onClick={() => setDeletingCustomer(cust)}
-                                      className="px-2.5 py-1 text-xs rounded border border-rose-200 dark:border-rose-900/60 bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors shadow-2xs cursor-pointer"
+                                      className="px-2 py-1 text-[11px] rounded border border-rose-200 dark:border-rose-900/60 bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors shadow-2xs cursor-pointer"
                                     >
                                       Delete
                                     </button>
@@ -488,7 +488,7 @@ export function CustomersMainView({
             </div>
 
             {/* Pagination / Table Footer */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850/50 text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 text-xs text-slate-500 dark:text-slate-400">
               <div className="flex items-center gap-2">
                 <span>Rows per page:</span>
                 <select

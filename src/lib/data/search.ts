@@ -29,17 +29,17 @@ export async function globalSearch(query: string): Promise<GlobalSearchResult[]>
       // 1. Customers
       const { data: customers } = await supabase
         .from('CUSTOMER')
-        .select('custNo, custName, payTerms')
+        .select('custNo, custName, payterm')
         .ilike('custName', `%${trimmed}%`)
         .limit(4);
 
       if (customers) {
-        customers.forEach((c) => {
+        customers.forEach((c: any) => {
           results.push({
             type: 'customer',
             id: c.custNo,
             title: c.custName,
-            subtitle: `Customer #${c.custNo} • Terms: ${c.payTerms}`,
+            subtitle: `Customer #${c.custNo} • Terms: ${c.payterm ?? c.payTerms ?? 'COD'}`,
             url: `/customers?custNo=${c.custNo}`,
           });
         });
@@ -128,7 +128,7 @@ async function getLocalSearchResults(query: string): Promise<GlobalSearchResult[
 
   // 1. Search Customers by name or number
   const customers = await db.query(`
-    SELECT custNo, custName, payTerms
+    SELECT custNo, custName, payterm AS payTerms
     FROM CUSTOMER
     WHERE custName LIKE ? OR CAST(custNo AS TEXT) LIKE ?
     LIMIT 4

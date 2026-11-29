@@ -1,5 +1,6 @@
 import { getHopeDb, type HopeDatabase } from '@/lib/hope-db';
 import { computeSaleBalance, suggestNextOrNo } from '@/lib/payment-balance';
+import { normalizeDbDate } from '@/lib/utils';
 
 // ========================================================================
 // TYPES & CONTRACTS (Section 3.6 Sales: Master-Detail)
@@ -227,7 +228,7 @@ export async function getSalesPageData(): Promise<SalesPageData> {
 
     return {
       transNo: String(r.transNo),
-      salesDate: String(r.salesDate || ''),
+      salesDate: normalizeDbDate(r.salesDate),
       custNo: String(r.custNo || ''),
       custName: String(r.custName || ''),
       empNo: String(r.empNo || ''),
@@ -424,7 +425,7 @@ export async function getSaleDetailData(transNo: string | number): Promise<SaleD
       s.custNo,
       c.custName,
       c.address AS custAddress,
-      c.payTerms,
+      c.payterm AS payTerms,
       s.empNo,
       (e.firstName || ' ' || e.lastName) AS repName,
       jh.deptCode,
@@ -485,7 +486,7 @@ export async function getSaleDetailData(transNo: string | number): Promise<SaleD
     const unitPrice = Number(r.unitPrice || 0);
     return {
       transNo: String(r.transNo),
-      salesDate: String(r.salesDate || ''),
+      salesDate: normalizeDbDate(r.salesDate),
       custNo: String(r.custNo || ''),
       custName: String(r.custName || ''),
       prodCode: String(r.prodCode || ''),
@@ -493,19 +494,13 @@ export async function getSaleDetailData(transNo: string | number): Promise<SaleD
       unit: String(r.unit || 'pc'),
       quantity: qty,
       unitPrice,
-      priceEffDate: String(r.priceEffDate || ''),
+      priceEffDate: normalizeDbDate(r.priceEffDate),
       lineAmount: qty * unitPrice,
     };
   });
 
   const totalAmount = items.reduce((sum, item) => sum + item.lineAmount, 0);
   const saleIsDeleted = Boolean(saleRow.is_deleted === 1 || saleRow.is_deleted === true);
-
-  const formatDateVal = (v: any) => {
-    if (!v) return '';
-    if (v instanceof Date) return v.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
-    return String(v).trim().slice(0, 10);
-  };
 
   const [paymentRows, orRows] = await Promise.all([
     db.query<any>(
@@ -522,7 +517,7 @@ export async function getSaleDetailData(transNo: string | number): Promise<SaleD
 
   const payments: SaleReceiptItem[] = paymentRows.map((p: any) => ({
     orNo: String(p.ORNo ?? p.orno ?? ''),
-    payDate: formatDateVal(p.payDate ?? p.paydate),
+    payDate: normalizeDbDate(p.payDate ?? p.paydate),
     amount: Number(p.amount || 0),
     transNo: String(p.transNo ?? p.transno ?? ''),
   }));
@@ -531,11 +526,11 @@ export async function getSaleDetailData(transNo: string | number): Promise<SaleD
 
   const sale: SalesSummaryItem = {
     transNo: String(saleRow.transNo),
-    salesDate: formatDateVal(saleRow.salesDate),
+    salesDate: normalizeDbDate(saleRow.salesDate),
     custNo: String(saleRow.custNo || ''),
     custName: String(saleRow.custName || ''),
     custAddress: String(saleRow.custAddress || ''),
-    payTerms: String(saleRow.payTerms || ''),
+    payTerms: String(saleRow.payTerms ?? saleRow.payterms ?? ''),
     empNo: String(saleRow.empNo || ''),
     repName: String(saleRow.repName || ''),
     empName: String(saleRow.repName || ''),
@@ -588,18 +583,13 @@ export async function getReceiptDetail(orNo: string): Promise<OfficialReceiptDet
 
   const transNo = String(row.transNo ?? row.transno ?? '');
   const saleData = transNo ? await getSaleDetailData(transNo) : null;
-  const formatDateVal = (v: any) => {
-    if (!v) return '';
-    if (v instanceof Date) return v.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
-    return String(v).trim().slice(0, 10);
-  };
 
   return {
     orNo: String(row.ORNo ?? row.orno ?? cleanOr),
-    payDate: formatDateVal(row.payDate ?? row.paydate),
+    payDate: normalizeDbDate(row.payDate ?? row.paydate),
     amount: Number(row.amount || 0),
     transNo,
-    salesDate: formatDateVal(row.salesDate ?? row.salesdate),
+    salesDate: normalizeDbDate(row.salesDate ?? row.salesdate),
     custNo: String(row.custNo ?? row.custno ?? ''),
     custName: String(row.custName ?? row.custname ?? ''),
     custAddress: String(row.custAddress ?? row.custaddress ?? ''),

@@ -470,7 +470,7 @@ export function PriceHistoryModal({
         {/* Price History Table (Figure 12 & 13) */}
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto shadow-2xs">
           <table className="w-full text-left text-xs border-collapse min-w-[620px]">
-            <thead className="bg-slate-50 dark:bg-slate-850 text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-slate-200 dark:border-slate-800">
+            <thead className="bg-slate-50 dark:bg-slate-800 text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-slate-200 dark:border-slate-800">
               <tr>
                 <th scope="col" className="px-4 py-2.5 font-mono w-32 whitespace-nowrap">EFFECTIVE DATE</th>
                 <th scope="col" className="px-4 py-2.5 font-mono w-32 whitespace-nowrap">UNIT PRICE</th>
