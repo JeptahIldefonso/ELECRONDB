@@ -20,15 +20,38 @@ export function formatPHP(value: number | null | undefined): string {
   }).format(value);
 }
 
+
 /**
- * Format Date string (YYYY-MM-DD) to friendly format: "Oct 27, 2026"
+ * Normalize a DB date (JS Date object, ISO timestamp, YYYY-MM-DD, or Date.toString())
+ * into a canonical YYYY-MM-DD string in Asia/Manila timezone.
  */
-export function formatDate(dateString: string | null | undefined): string {
-  if (!dateString) return '—';
+export function normalizeDbDate(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '';
+  if (value instanceof Date) {
+    if (isNaN(value.getTime())) return '';
+    return value.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+  }
+  const s = String(value).trim();
+  if (!s || s === 'null') return '';
+  const isoMatch = s.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (isoMatch) return isoMatch[1];
+  const parsed = new Date(s);
+  if (!isNaN(parsed.getTime())) {
+    return parsed.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+  }
+  return s;
+}
+
+/**
+ * Format Date string (YYYY-MM-DD) or Date object to friendly format: "Oct 27, 2026"
+ */
+export function formatDate(dateInput: string | Date | null | undefined): string {
+  if (!dateInput) return '—';
+  const normalized = normalizeDbDate(dateInput);
+  if (!normalized) return '—';
   try {
-    const sDate = dateString.split('T')[0];
-    const [year, month, day] = sDate.split('-').map(Number);
-    if (!year || !month || !day) return dateString;
+    const [year, month, day] = normalized.split('-').map(Number);
+    if (!year || !month || !day) return String(dateInput);
 
     const date = new Date(year, month - 1, day);
     return new Intl.DateTimeFormat('en-US', {
@@ -37,7 +60,7 @@ export function formatDate(dateString: string | null | undefined): string {
       year: 'numeric',
     }).format(date);
   } catch {
-    return dateString;
+    return String(dateInput);
   }
 }
 

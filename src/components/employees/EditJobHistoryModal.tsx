@@ -101,7 +101,7 @@ export function EditJobHistoryModal({
                 type="text"
                 disabled
                 value={record.effDate}
-                className="w-full rounded-md border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-850 px-3 py-1.5 text-xs text-slate-500 font-mono cursor-not-allowed"
+                className="w-full rounded-md border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 text-xs text-slate-500 font-mono cursor-not-allowed"
               />
             </div>
 
@@ -113,7 +113,7 @@ export function EditJobHistoryModal({
                 type="text"
                 disabled
                 value={`${record.jobCode} — ${record.jobDesc}`}
-                className="w-full rounded-md border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-850 px-3 py-1.5 text-xs text-slate-500 cursor-not-allowed truncate"
+                className="w-full rounded-md border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 text-xs text-slate-500 cursor-not-allowed truncate"
               />
             </div>
           </div>

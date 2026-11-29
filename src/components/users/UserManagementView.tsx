@@ -97,7 +97,7 @@ export function UserManagementView({ initialUsers, currentUserRole, currentUserI
         <div className="rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/70 dark:bg-slate-850/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
+              <thead className="bg-slate-50/70 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
                 <tr>
                   <th className="py-2.5 px-4 font-semibold">NAME</th>
                   <th className="py-2.5 px-4 font-semibold">EMAIL</th>

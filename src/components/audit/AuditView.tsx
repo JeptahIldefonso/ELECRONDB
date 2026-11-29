@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useTransition } from 'react';
+import React, { useState, useTransition, useEffect } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import {
   Search,
@@ -50,6 +50,22 @@ export function AuditView({ initialData, currentFilters }: AuditViewProps) {
   const [recordKeyQuery, setRecordKeyQuery] = useState(currentFilters.recordKey || '');
   const [dateFrom, setDateFrom] = useState(currentFilters.dateFrom);
   const [dateTo, setDateTo] = useState(currentFilters.dateTo);
+
+  useEffect(() => {
+    setSelectedTable(currentFilters.table || 'all');
+    setSelectedAction(currentFilters.action || 'all');
+    setActorQuery(currentFilters.actor || '');
+    setRecordKeyQuery(currentFilters.recordKey || '');
+    setDateFrom(currentFilters.dateFrom);
+    setDateTo(currentFilters.dateTo);
+  }, [
+    currentFilters.table,
+    currentFilters.action,
+    currentFilters.actor,
+    currentFilters.recordKey,
+    currentFilters.dateFrom,
+    currentFilters.dateTo,
+  ]);
 
   // Inspector modal state
   const [inspectedRecord, setInspectedRecord] = useState<AuditLogRecord | null>(null);

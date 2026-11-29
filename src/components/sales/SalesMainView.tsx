@@ -364,16 +364,16 @@ export function SalesMainView({
           <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50/70 dark:bg-slate-850/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
+                <thead className="bg-slate-50/70 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
                   <tr>
-                    <th className="px-3.5 py-3">TRANS NO</th>
-                    <th className="px-3.5 py-3">SALES DATE</th>
-                    <th className="px-3.5 py-3">CUSTOMER</th>
-                    <th className="px-3.5 py-3">EMPLOYEE</th>
-                    <th className="px-3.5 py-3">TOTAL</th>
-                    {isAdmin && <th className="px-3.5 py-3">STATUS</th>}
-                    {isAdmin && <th className="px-3.5 py-3">STAMP</th>}
-                    <th className="px-3.5 py-3 text-right">ACTIONS</th>
+                    <th className="px-2.5 py-3">TRANS NO</th>
+                    <th className="px-2.5 py-3">SALES DATE</th>
+                    <th className="px-2.5 py-3">CUSTOMER</th>
+                    <th className="px-2.5 py-3">EMPLOYEE</th>
+                    <th className="px-2.5 py-3">TOTAL</th>
+                    {isAdmin && <th className="px-2.5 py-3">STATUS</th>}
+                    {isAdmin && <th className="px-2.5 py-3">STAMP</th>}
+                    <th className="px-2.5 py-3 text-right">ACTIONS</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-sans">
@@ -396,27 +396,27 @@ export function SalesMainView({
                             isDeleted ? 'bg-rose-50/20 dark:bg-rose-950/10 opacity-75' : ''
                           }`}
                         >
-                          <td className="px-3.5 py-3 font-mono font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                          <td className="px-2.5 py-3 font-mono font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
                             {sale.transNo}
                           </td>
-                          <td className="px-3.5 py-3 font-mono text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                          <td className="px-2.5 py-3 font-mono text-slate-800 dark:text-slate-200 whitespace-nowrap">
                             {sale.salesDate}
                           </td>
-                          <td className="px-3.5 py-3 text-slate-800 dark:text-slate-200">
+                          <td className="px-2.5 py-3 text-slate-800 dark:text-slate-200 max-w-[190px] truncate" title={`${sale.custNo} — ${sale.custName}`}>
                             <span className="font-mono text-slate-500 mr-1.5">{sale.custNo}</span>
                             &mdash; {sale.custName}
                           </td>
-                          <td className="px-3.5 py-3 text-slate-800 dark:text-slate-200">
+                          <td className="px-2.5 py-3 text-slate-800 dark:text-slate-200 max-w-[175px] truncate" title={`${sale.empNo} — ${sale.empName}`}>
                             <span className="font-mono text-slate-500 mr-1.5">{sale.empNo}</span>
                             &mdash; {sale.empName}
                           </td>
-                          <td className="px-3.5 py-3 font-mono font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                          <td className="px-2.5 py-3 font-mono font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
                             {/* Deleted sale shows $0.00 as specified in 3.6 */}
                             {formatPHP(sale.totalAmount)}
                           </td>
 
                           {isAdmin && (
-                            <td className="px-3.5 py-3 whitespace-nowrap">
+                            <td className="px-2.5 py-3 whitespace-nowrap">
                               <span
                                 className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-medium font-sans ${
                                   isDeleted
@@ -430,12 +430,12 @@ export function SalesMainView({
                           )}
 
                           {isAdmin && (
-                            <td className="px-3.5 py-3 font-mono text-[10.5px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                            <td className="px-2.5 py-3 font-mono text-[10.5px] text-slate-500 dark:text-slate-400 max-w-[160px] truncate whitespace-nowrap" title={sale.stamp || undefined}>
                               {sale.stamp || '—'}
                             </td>
                           )}
 
-                          <td className="px-3.5 py-3 text-right whitespace-nowrap">
+                          <td className="px-2.5 py-3 text-right whitespace-nowrap">
                             <div className="flex items-center justify-end gap-1.5">
                               {/* Details Button opens SaleDetailsModal (Figures 25 & 26) */}
                               {canViewSaleDetails && (
@@ -493,7 +493,7 @@ export function SalesMainView({
             </div>
 
             {/* Pagination / Table Footer */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850/50 text-xs text-slate-500">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 text-xs text-slate-500">
               <div className="flex items-center gap-2">
                 <span>Rows per page:</span>
                 <select

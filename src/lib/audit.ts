@@ -149,22 +149,33 @@ export function validateAuditFilters(raw: RawAuditFilterParams): ValidatedAuditF
   }
 
   // 5. Date Range Validation & Clamping (Default: last 7 days)
+  const parseYmdLocal = (rawStr: string, endOfDay: boolean): Date | null => {
+    const m = rawStr.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m) {
+      const y = Number(m[1]);
+      const mo = Number(m[2]) - 1;
+      const d = Number(m[3]);
+      return endOfDay ? new Date(y, mo, d, 23, 59, 59, 999) : new Date(y, mo, d, 0, 0, 0, 0);
+    }
+    const parsed = new Date(rawStr);
+    if (isNaN(parsed.getTime())) return null;
+    return endOfDay
+      ? new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 23, 59, 59, 999)
+      : new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 0, 0, 0, 0);
+  };
+
   const now = new Date();
   let dateTo = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
   if (raw.dateTo && typeof raw.dateTo === 'string') {
-    const parsed = new Date(raw.dateTo);
-    if (!isNaN(parsed.getTime())) {
-      dateTo = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 23, 59, 59, 999);
-    }
+    const parsedTo = parseYmdLocal(raw.dateTo, true);
+    if (parsedTo) dateTo = parsedTo;
   }
 
   let dateFrom = new Date(dateTo.getTime() - 7 * 24 * 60 * 60 * 1000);
   dateFrom.setHours(0, 0, 0, 0);
   if (raw.dateFrom && typeof raw.dateFrom === 'string') {
-    const parsed = new Date(raw.dateFrom);
-    if (!isNaN(parsed.getTime())) {
-      dateFrom = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 0, 0, 0, 0);
-    }
+    const parsedFrom = parseYmdLocal(raw.dateFrom, false);
+    if (parsedFrom) dateFrom = parsedFrom;
   }
 
   // Ensure dateFrom does not exceed dateTo
@@ -220,14 +231,14 @@ export async function getAuditLogs(filters: ValidatedAuditFilters): Promise<Audi
 
   // Table filter
   if (filters.table) {
-    whereClauses.push('LOWER(table_name) = LOWER(?)');
-    params.push(filters.table);
+    whereClauses.push('LOWER(table_name) = ?');
+    params.push(filters.table.toLowerCase());
   }
 
   // Action filter
   if (filters.action) {
-    whereClauses.push('UPPER(action) = UPPER(?)');
-    params.push(filters.action);
+    whereClauses.push('UPPER(action) = ?');
+    params.push(filters.action.toUpperCase());
   }
 
   // Actor search
