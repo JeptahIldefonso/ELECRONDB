@@ -121,24 +121,25 @@ export async function addCustomerAction(input: AddCustomerInput) {
 
     const stampStr = getStampString('CREATED', userName);
 
-    await db.run(`
-      INSERT INTO CUSTOMER (custNo, custName, address, payterm, is_deleted, stamp)
-      VALUES (?, ?, ?, ?, false, ?)
-    `, [validated.custNo, validated.custName, validated.address, validated.payTerms, stampStr]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        INSERT INTO CUSTOMER (custNo, custName, address, payterm, is_deleted, stamp)
+        VALUES (?, ?, ?, ?, false, ?)
+      `, [validated.custNo, validated.custName, validated.address, validated.payTerms, stampStr]);
 
-    // Audit log
-    try {
-      await db.run(`
-        INSERT INTO audit_log (table_name, action, record_key, new_values, action_by)
-        VALUES ('CUSTOMER', 'ADD', ?, ?, ?)
-      `, [
-        validated.custNo,
-        JSON.stringify({ custName: validated.custName, address: validated.address, payterm: validated.payTerms }),
-        userName
-      ]);
-    } catch {
-      // Non-blocking if audit_log table does not exist
-    }
+      try {
+        await tx.run(`
+          INSERT INTO audit_log (table_name, action, record_key, new_values, action_by)
+          VALUES ('CUSTOMER', 'ADD', ?, ?, ?)
+        `, [
+          validated.custNo,
+          JSON.stringify({ custName: validated.custName, address: validated.address, payterm: validated.payTerms }),
+          userName
+        ]);
+      } catch {
+        // Non-blocking if audit_log table does not exist
+      }
+    });
 
     revalidatePath('/customers');
     return { success: true, custNo: validated.custNo };
@@ -182,26 +183,27 @@ export async function updateCustomerAction(input: UpdateCustomerInput) {
 
     const stampStr = getStampString('EDITED', userName);
 
-    await db.run(`
-      UPDATE CUSTOMER 
-      SET custName = ?, address = ?, payterm = ?, stamp = ?
-      WHERE custNo = ?
-    `, [validated.custName, validated.address, validated.payTerms, stampStr, validated.custNo]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        UPDATE CUSTOMER 
+        SET custName = ?, address = ?, payterm = ?, stamp = ?
+        WHERE custNo = ?
+      `, [validated.custName, validated.address, validated.payTerms, stampStr, validated.custNo]);
 
-    // Audit log
-    try {
-      await db.run(`
-        INSERT INTO audit_log (table_name, action, record_key, old_values, new_values, action_by)
-        VALUES ('CUSTOMER', 'EDIT', ?, ?, ?, ?)
-      `, [
-        validated.custNo,
-        JSON.stringify(existing),
-        JSON.stringify({ custName: validated.custName, address: validated.address, payterm: validated.payTerms }),
-        userName
-      ]);
-    } catch {
-      // Non-blocking
-    }
+      try {
+        await tx.run(`
+          INSERT INTO audit_log (table_name, action, record_key, old_values, new_values, action_by)
+          VALUES ('CUSTOMER', 'EDIT', ?, ?, ?, ?)
+        `, [
+          validated.custNo,
+          JSON.stringify(existing),
+          JSON.stringify({ custName: validated.custName, address: validated.address, payterm: validated.payTerms }),
+          userName
+        ]);
+      } catch {
+        // Non-blocking
+      }
+    });
 
     revalidatePath('/customers');
     return { success: true };
@@ -241,21 +243,22 @@ export async function deleteCustomerAction(custNo: string) {
 
     const stampStr = getStampString('DELETED', userName);
 
-    await db.run(`
-      UPDATE CUSTOMER 
-      SET is_deleted = 1, stamp = ?
-      WHERE custNo = ?
-    `, [stampStr, cleanCustNo]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        UPDATE CUSTOMER 
+        SET is_deleted = 1, stamp = ?
+        WHERE custNo = ?
+      `, [stampStr, cleanCustNo]);
 
-    // Audit log
-    try {
-      await db.run(`
-        INSERT INTO audit_log (table_name, action, record_key, action_by)
-        VALUES ('CUSTOMER', 'DELETE', ?, ?)
-      `, [cleanCustNo, userName]);
-    } catch {
-      // Non-blocking
-    }
+      try {
+        await tx.run(`
+          INSERT INTO audit_log (table_name, action, record_key, action_by)
+          VALUES ('CUSTOMER', 'DELETE', ?, ?)
+        `, [cleanCustNo, userName]);
+      } catch {
+        // Non-blocking
+      }
+    });
 
     revalidatePath('/customers');
     return { success: true };
@@ -296,21 +299,22 @@ export async function restoreCustomerAction(custNo: string) {
 
     const stampStr = getStampString('RESTORED', userName);
 
-    await db.run(`
-      UPDATE CUSTOMER 
-      SET is_deleted = 0, stamp = ?
-      WHERE custNo = ?
-    `, [stampStr, cleanCustNo]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        UPDATE CUSTOMER 
+        SET is_deleted = 0, stamp = ?
+        WHERE custNo = ?
+      `, [stampStr, cleanCustNo]);
 
-    // Audit log
-    try {
-      await db.run(`
-        INSERT INTO audit_log (table_name, action, record_key, action_by)
-        VALUES ('CUSTOMER', 'RESTORE', ?, ?)
-      `, [cleanCustNo, userName]);
-    } catch {
-      // Non-blocking
-    }
+      try {
+        await tx.run(`
+          INSERT INTO audit_log (table_name, action, record_key, action_by)
+          VALUES ('CUSTOMER', 'RESTORE', ?, ?)
+        `, [cleanCustNo, userName]);
+      } catch {
+        // Non-blocking
+      }
+    });
 
     revalidatePath('/customers');
     return { success: true };
