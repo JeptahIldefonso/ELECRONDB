@@ -6,6 +6,7 @@ import { canAccess } from '@/lib/permissions';
 import { getSaleDetailData } from '@/lib/data/sales';
 import { formatPHP, formatDate } from '@/lib/utils';
 import { PrintButton } from '@/components/sales/PrintButton';
+import { SaleRecordPaymentTrigger } from '@/components/sales/SaleRecordPaymentTrigger';
 import { BRAND } from '@/lib/brand';
 import { ArrowLeft, CreditCard, Receipt, ExternalLink, ShoppingBag } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -42,13 +43,13 @@ export default async function SaleDetailPage({ params }: PageProps) {
     notFound();
   }
 
-  const { sale, items, payments } = saleData;
+  const { sale, items, payments, paidAmount = 0, remainingBalance = 0, nextSuggestedOrNo } = saleData;
   const role = (user?.role || '').toLowerCase();
   const canRecordPayment =
     role === 'superadmin' ||
     role === 'admin' ||
     role === 'cashier' ||
-    Boolean(user?.rights?.some((r) => r.includes('sale') || r.includes('payment')));
+    Boolean(user?.rights?.some((r) => r === 'add_sale' || r === 'edit_sale' || r.includes('payment')));
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pt-2 sm:pt-4">
@@ -166,15 +167,25 @@ export default async function SaleDetailPage({ params }: PageProps) {
             </table>
           </div>
 
-          {/* Grand Total */}
-          <div className="mt-4 pt-4 border-t border-[#DDE3DE] flex justify-between items-center text-xs">
+          {/* Grand Total & Payment Balance */}
+          <div className="mt-4 pt-4 border-t border-[#DDE3DE] flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4 text-xs">
             <p className="text-[11px] text-[#52615B]">
               Unit prices are the prices in effect on the sale date.
             </p>
-            <div className="w-64 space-y-2">
+            <div className="w-full sm:w-72 space-y-1.5">
+              <div className="flex justify-between text-[#52615B]">
+                <span>Sale Total:</span>
+                <span className="font-mono tabular-nums font-semibold text-[#17231F]">{formatPHP(sale.totalAmount)}</span>
+              </div>
+              <div className="flex justify-between text-[#52615B]">
+                <span>Total Paid:</span>
+                <span className="font-mono tabular-nums font-semibold text-[#245B48]">{formatPHP(paidAmount)}</span>
+              </div>
               <div className="flex justify-between font-bold text-sm text-[#17231F] pt-2 border-t border-[#CCD5CD]">
-                <span>Total:</span>
-                <span className="font-mono tabular-nums">{formatPHP(sale.totalAmount)}</span>
+                <span>Balance Due:</span>
+                <span className={`font-mono tabular-nums ${remainingBalance > 0.005 ? 'text-amber-700' : 'text-[#245B48]'}`}>
+                  {formatPHP(remainingBalance)}
+                </span>
               </div>
             </div>
           </div>
@@ -188,6 +199,18 @@ export default async function SaleDetailPage({ params }: PageProps) {
               <span>Official Receipts ({payments.length})</span>
             </h2>
 
+            {canRecordPayment && !sale.isDeleted && remainingBalance > 0.005 && (
+              <SaleRecordPaymentTrigger
+                custNo={String(sale.custNo)}
+                custName={String(sale.custName)}
+                transNo={String(sale.transNo)}
+                salesDate={String(sale.salesDate)}
+                saleTotal={sale.totalAmount}
+                paidAmount={paidAmount}
+                remainingBalance={remainingBalance}
+                defaultOrNo={nextSuggestedOrNo}
+              />
+            )}
           </div>
 
           {payments.length === 0 ? (
@@ -209,9 +232,7 @@ export default async function SaleDetailPage({ params }: PageProps) {
                   {payments.map((p) => (
                     <tr key={p.orNo} className="hover:bg-[#F5F6F4]">
                       <td className="py-2.5 px-3 font-semibold text-[#245B48] font-mono">
-                        <span>
-                          OR #{p.orNo}
-                        </span>
+                        <span>OR #{p.orNo}</span>
                       </td>
                       <td className="py-2.5 px-3 text-[#17231F] font-sans tabular-nums">
                         {formatDate(p.payDate)}
@@ -219,8 +240,14 @@ export default async function SaleDetailPage({ params }: PageProps) {
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-[#17231F]">
                         {formatPHP(p.amount)}
                       </td>
-                      <td className="py-2.5 px-3 text-center font-mono text-[11px] text-[#52615B]">
-                        #{p.orNo}
+                      <td className="py-2.5 px-3 text-center font-mono text-[11px]">
+                        <Link
+                          href={`/receipts/${p.orNo}`}
+                          className="inline-flex items-center gap-1 text-[#245B48] hover:underline font-medium"
+                        >
+                          <span>View OR</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </Link>
                       </td>
                     </tr>
                   ))}
