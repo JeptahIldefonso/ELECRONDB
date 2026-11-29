@@ -180,18 +180,20 @@ export function UserManagementView({ initialUsers, currentUserRole, currentUserI
                         ) : (
                           <div className="flex items-center justify-end gap-1.5">
                             {/* Block / Unblock Button */}
-                            <button
-                              type="button"
-                              onClick={() => handleToggleBlock(u)}
-                              disabled={isPending}
-                              className={`px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors border ${
-                                isBlocked
-                                  ? 'border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/30'
-                                  : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                              }`}
-                            >
-                              {isBlocked ? 'Unblock' : 'Block'}
-                            </button>
+                            {u.role !== 'Superadmin' && u.userId !== currentUserId && (
+                              <button
+                                type="button"
+                                onClick={() => handleToggleBlock(u)}
+                                disabled={isPending}
+                                className={`px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors border ${
+                                  isBlocked
+                                    ? 'border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/30'
+                                    : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                }`}
+                              >
+                                {isBlocked ? 'Unblock' : 'Block'}
+                              </button>
+                            )}
 
                             {/* Rights Button */}
                             <button
@@ -252,6 +254,7 @@ export function UserManagementView({ initialUsers, currentUserRole, currentUserI
           router.refresh();
         }}
         currentUserRole={currentUserRole}
+        currentUserId={currentUserId}
       />
 
       {/* Reset Password Modal */}

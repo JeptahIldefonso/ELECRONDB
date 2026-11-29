@@ -11,6 +11,7 @@ interface EditUserModalProps {
   onClose: () => void;
   onSuccess: () => void;
   currentUserRole: UserRole;
+  currentUserId?: string;
 }
 
 export function EditUserModal({
@@ -19,6 +20,7 @@ export function EditUserModal({
   onClose,
   onSuccess,
   currentUserRole,
+  currentUserId,
 }: EditUserModalProps) {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -191,16 +193,16 @@ export function EditUserModal({
             <select
               value={role}
               onChange={(e) => setRole(e.target.value as UserRole)}
-              disabled={user.role === 'Superadmin' && !isSuperadmin}
+              disabled={!isSuperadmin || (Boolean(currentUserId) && user.userId === currentUserId)}
               className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:border-[#001A2B] focus:ring-1 focus:ring-[#001A2B]/40 focus:outline-none transition-all cursor-pointer disabled:opacity-60"
             >
               {user.role === 'Superadmin' && <option value="Superadmin">Superadmin (Root Administrator)</option>}
               <option value="User">User (Standard Staff)</option>
-              <option value="Admin">Admin (Manager)</option>
+              {isSuperadmin && <option value="Admin">Admin (Manager)</option>}
             </select>
             {!isSuperadmin && (
               <p className="text-[10.5px] text-slate-500 mt-1">
-                Admins may only assign User or Admin roles. Superadmin promotion is restricted.
+                Admins manage standard User accounts only. Only Superadmin can assign Admin roles.
               </p>
             )}
           </div>
