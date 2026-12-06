@@ -192,7 +192,7 @@ export function RightsModal({ user, isOpen, onClose, onSuccess }: RightsModalPro
                 key={mod.key}
                 className={`rounded-lg border transition-all ${
                   isModuleEnabled
-                    ? 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 shadow-xs'
+                    ? 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xs'
                     : 'border-slate-200 dark:border-slate-800 bg-slate-100/50 dark:bg-slate-900/50'
                 } p-4 space-y-3`}
               >

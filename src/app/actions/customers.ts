@@ -4,6 +4,13 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getHopeDb, sanitizeDbError, isDatabaseReadOnly, type HopeDatabase } from '@/lib/hope-db';
 import { getCurrentUser, checkUserPermission } from './auth';
+import { canAccess, hasRight } from '@/lib/permissions';
+import { getCustomerDetailData, type CustomerDetailData } from '@/lib/data/customers';
+import {
+  computeSaleBalance,
+  formatOrNumber,
+  validatePaymentSubmission,
+} from '@/lib/payment-balance';
 
 function getSqliteDb(): HopeDatabase {
   return getHopeDb();
@@ -121,24 +128,25 @@ export async function addCustomerAction(input: AddCustomerInput) {
 
     const stampStr = getStampString('CREATED', userName);
 
-    await db.run(`
-      INSERT INTO CUSTOMER (custNo, custName, address, payterm, is_deleted, stamp)
-      VALUES (?, ?, ?, ?, 0, ?)
-    `, [validated.custNo, validated.custName, validated.address, validated.payTerms, stampStr]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        INSERT INTO CUSTOMER (custNo, custName, address, payterm, is_deleted, stamp)
+        VALUES (?, ?, ?, ?, false, ?)
+      `, [validated.custNo, validated.custName, validated.address, validated.payTerms, stampStr]);
 
-    // Audit log
-    try {
-      await db.run(`
-        INSERT INTO audit_log (table_name, action, record_key, new_values, action_by)
-        VALUES ('CUSTOMER', 'ADD', ?, ?, ?)
-      `, [
-        validated.custNo,
-        JSON.stringify({ custName: validated.custName, address: validated.address, payterm: validated.payTerms }),
-        userName
-      ]);
-    } catch {
-      // Non-blocking if audit_log table does not exist
-    }
+      try {
+        await tx.run(`
+          INSERT INTO audit_log (table_name, action, record_key, new_values, action_by)
+          VALUES ('CUSTOMER', 'ADD', ?, ?, ?)
+        `, [
+          validated.custNo,
+          JSON.stringify({ custName: validated.custName, address: validated.address, payterm: validated.payTerms }),
+          userName
+        ]);
+      } catch {
+        // Non-blocking if audit_log table does not exist
+      }
+    });
 
     revalidatePath('/customers');
     return { success: true, custNo: validated.custNo };
@@ -182,26 +190,27 @@ export async function updateCustomerAction(input: UpdateCustomerInput) {
 
     const stampStr = getStampString('EDITED', userName);
 
-    await db.run(`
-      UPDATE CUSTOMER 
-      SET custName = ?, address = ?, payterm = ?, stamp = ?
-      WHERE custNo = ?
-    `, [validated.custName, validated.address, validated.payTerms, stampStr, validated.custNo]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        UPDATE CUSTOMER 
+        SET custName = ?, address = ?, payterm = ?, stamp = ?
+        WHERE custNo = ?
+      `, [validated.custName, validated.address, validated.payTerms, stampStr, validated.custNo]);
 
-    // Audit log
-    try {
-      await db.run(`
-        INSERT INTO audit_log (table_name, action, record_key, old_values, new_values, action_by)
-        VALUES ('CUSTOMER', 'EDIT', ?, ?, ?, ?)
-      `, [
-        validated.custNo,
-        JSON.stringify(existing),
-        JSON.stringify({ custName: validated.custName, address: validated.address, payterm: validated.payTerms }),
-        userName
-      ]);
-    } catch {
-      // Non-blocking
-    }
+      try {
+        await tx.run(`
+          INSERT INTO audit_log (table_name, action, record_key, old_values, new_values, action_by)
+          VALUES ('CUSTOMER', 'EDIT', ?, ?, ?, ?)
+        `, [
+          validated.custNo,
+          JSON.stringify(existing),
+          JSON.stringify({ custName: validated.custName, address: validated.address, payterm: validated.payTerms }),
+          userName
+        ]);
+      } catch {
+        // Non-blocking
+      }
+    });
 
     revalidatePath('/customers');
     return { success: true };
@@ -241,21 +250,22 @@ export async function deleteCustomerAction(custNo: string) {
 
     const stampStr = getStampString('DELETED', userName);
 
-    await db.run(`
-      UPDATE CUSTOMER 
-      SET is_deleted = 1, stamp = ?
-      WHERE custNo = ?
-    `, [stampStr, cleanCustNo]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        UPDATE CUSTOMER 
+        SET is_deleted = 1, stamp = ?
+        WHERE custNo = ?
+      `, [stampStr, cleanCustNo]);
 
-    // Audit log
-    try {
-      await db.run(`
-        INSERT INTO audit_log (table_name, action, record_key, action_by)
-        VALUES ('CUSTOMER', 'DELETE', ?, ?)
-      `, [cleanCustNo, userName]);
-    } catch {
-      // Non-blocking
-    }
+      try {
+        await tx.run(`
+          INSERT INTO audit_log (table_name, action, record_key, action_by)
+          VALUES ('CUSTOMER', 'DELETE', ?, ?)
+        `, [cleanCustNo, userName]);
+      } catch {
+        // Non-blocking
+      }
+    });
 
     revalidatePath('/customers');
     return { success: true };
@@ -296,21 +306,22 @@ export async function restoreCustomerAction(custNo: string) {
 
     const stampStr = getStampString('RESTORED', userName);
 
-    await db.run(`
-      UPDATE CUSTOMER 
-      SET is_deleted = 0, stamp = ?
-      WHERE custNo = ?
-    `, [stampStr, cleanCustNo]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        UPDATE CUSTOMER 
+        SET is_deleted = 0, stamp = ?
+        WHERE custNo = ?
+      `, [stampStr, cleanCustNo]);
 
-    // Audit log
-    try {
-      await db.run(`
-        INSERT INTO audit_log (table_name, action, record_key, action_by)
-        VALUES ('CUSTOMER', 'RESTORE', ?, ?)
-      `, [cleanCustNo, userName]);
-    } catch {
-      // Non-blocking
-    }
+      try {
+        await tx.run(`
+          INSERT INTO audit_log (table_name, action, record_key, action_by)
+          VALUES ('CUSTOMER', 'RESTORE', ?, ?)
+        `, [cleanCustNo, userName]);
+      } catch {
+        // Non-blocking
+      }
+    });
 
     revalidatePath('/customers');
     return { success: true };
@@ -320,7 +331,28 @@ export async function restoreCustomerAction(custNo: string) {
 }
 
 /**
- * Record payment (kept for API compatibility if invoked)
+ * Load detailed payment history, billed totals, and open balance for a customer drawer.
+ */
+export async function getCustomerDetailAction(
+  custNo: string
+): Promise<{ success: boolean; data?: CustomerDetailData; error?: string }> {
+  try {
+    const user = await getCurrentUser();
+    if (!user || !canAccess(user.role, 'customer', user.rights || [])) {
+      return { success: false, error: 'Access denied.' };
+    }
+    const detail = await getCustomerDetailData(custNo);
+    if (!detail) {
+      return { success: false, error: `Customer ${custNo} not found.` };
+    }
+    return { success: true, data: detail };
+  } catch (err: any) {
+    return { success: false, error: sanitizeDbError(err, 'Failed to load customer payment ledger.') };
+  }
+}
+
+/**
+ * Record payment against a sales transaction with balance & date integrity enforcement (S4-DEV-03).
  */
 export async function recordCustomerPaymentAction(input: RecordPaymentInput) {
   try {
@@ -329,35 +361,149 @@ export async function recordCustomerPaymentAction(input: RecordPaymentInput) {
     }
 
     const user = await getCurrentUser();
-    const role = (user?.role || 'admin').toLowerCase();
-    if (!['admin', 'superadmin', 'cashier'].includes(role)) {
-      return { error: 'Unauthorized: Only Admin and Cashier roles can record payments.' };
+    if (!user) {
+      return { error: 'Unauthorized: Please sign in first.' };
+    }
+    const role = (user.role || '').toLowerCase();
+    const canRecord =
+      ['admin', 'superadmin', 'cashier'].includes(role) ||
+      hasRight(user.role, user.rights || [], 'add_sale') ||
+      hasRight(user.role, user.rights || [], 'edit_sale');
+    if (!canRecord) {
+      return { error: 'Unauthorized: Insufficient permissions to record payments.' };
     }
 
+    const actorName = user.fullName || user.email?.split('@')[0] || role;
     const validated = recordPaymentSchema.parse(input);
     const db = getSqliteDb();
-    const rawOr = String(validated.orNo).trim();
-    const formattedOrNo = rawOr.startsWith('OR') ? rawOr : `OR${rawOr.padStart(6, '0')}`;
 
-    const rawTrans = String(validated.transNo).trim();
-    const formattedTransNo = rawTrans.startsWith('TR') ? rawTrans : `TR${rawTrans.padStart(6, '0')}`;
+    const formattedOrNo = formatOrNumber(validated.orNo);
+    if (!formattedOrNo || formattedOrNo.length > 8) {
+      return { error: 'OR number must be 1 to 8 characters (e.g. OR000166) (R-08).' };
+    }
 
-    const existingOr = await db.get('SELECT 1 FROM PAYMENT WHERE ORNo = ? OR ORNo = ?', [formattedOrNo, rawOr]);
+    const rawTrans = String(validated.transNo).trim().toUpperCase();
+    const formattedTransNo = rawTrans.startsWith('TR')
+      ? `TR${rawTrans.slice(2).padStart(6, '0')}`
+      : `TR${rawTrans.padStart(6, '0')}`;
+
+    const existingOr = await db.get(
+      'SELECT 1 FROM PAYMENT WHERE UPPER(ORNo) = ? OR UPPER(ORNo) = ?',
+      [formattedOrNo, String(validated.orNo).trim().toUpperCase()]
+    );
     if (existingOr) {
       return { error: `That OR number (${formattedOrNo}) is already recorded (R-08).` };
     }
 
-    const sale = await db.get<any>('SELECT salesDate, custNo FROM SALES WHERE transNo = ? OR transNo = ?', [formattedTransNo, rawTrans]);
+    const sale = await db.get<any>(
+      'SELECT transNo, salesDate, custNo, is_deleted FROM SALES WHERE UPPER(transNo) = ? OR UPPER(transNo) = ?',
+      [formattedTransNo, rawTrans]
+    );
     if (!sale) {
       return { error: `Transaction #${formattedTransNo} does not exist in Sales records (R-05).` };
     }
 
-    await db.run(`
-      INSERT INTO PAYMENT (ORNo, payDate, amount, transNo, stamp)
-      VALUES (?, ?, ?, ?, 'ADD cashier ' || strftime('%Y-%m-%d %H:%M', 'now', '+8 hours'))
-    `, [formattedOrNo, validated.payDate, validated.amount, sale.transNo || formattedTransNo]);
+    const canonicalTransNo = String(sale.transNo ?? sale.transno ?? formattedTransNo);
+    const reqCust = String(validated.custNo || '').trim().toUpperCase();
+    const saleCust = String(sale.custNo ?? sale.custno ?? '').trim().toUpperCase();
+    if (reqCust && saleCust && reqCust !== saleCust) {
+      return { error: `Transaction #${canonicalTransNo} does not belong to Customer #${reqCust}.` };
+    }
+
+    const [totalRow, paidRows] = await Promise.all([
+      db.get<any>(
+        `
+        SELECT COALESCE(SUM(
+          sd.quantity * COALESCE((
+            SELECT ph.unitPrice
+            FROM PRICEHIST ph
+            WHERE ph.prodCode = sd.prodCode
+              AND ph.effDate <= ?
+              AND ph.is_deleted = 0
+            ORDER BY ph.effDate DESC
+            LIMIT 1
+          ), 0)
+        ), 0) AS saleTotal
+        FROM SALESDETAIL sd
+        WHERE sd.transNo = ? AND sd.is_deleted = 0
+        `,
+        [
+          sale.salesDate instanceof Date
+            ? sale.salesDate.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' })
+            : String(sale.salesDate || '').slice(0, 10),
+          canonicalTransNo,
+        ]
+      ),
+      db.query<any>(
+        'SELECT amount, is_deleted FROM PAYMENT WHERE transNo = ?',
+        [canonicalTransNo]
+      ),
+    ]);
+
+    const balanceInfo = computeSaleBalance(
+      Number(totalRow?.saleTotal ?? totalRow?.saletotal ?? 0),
+      paidRows.map((p: any) => ({
+        amount: Number(p.amount || 0),
+        isDeleted: Boolean(p.is_deleted === 1 || p.is_deleted === true),
+      }))
+    );
+
+    const todayManila = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+    const saleDateStr =
+      sale.salesDate instanceof Date
+        ? sale.salesDate.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' })
+        : String(sale.salesDate || '').slice(0, 10);
+
+    const check = validatePaymentSubmission({
+      amount: validated.amount,
+      payDate: validated.payDate,
+      salesDate: saleDateStr,
+      todayManila,
+      remainingBalance: balanceInfo.remainingBalance,
+      saleIsDeleted: Boolean(sale.is_deleted === 1 || sale.is_deleted === true),
+    });
+
+    if (!check.valid) {
+      return { error: check.error || 'Invalid payment submission.' };
+    }
+
+    const stampStr = getStampString('CREATED', actorName);
+    await db.withActor(actorName, async (tx) => {
+      await tx.run(
+        `
+        INSERT INTO PAYMENT (ORNo, payDate, amount, transNo, is_deleted, stamp)
+        VALUES (?, ?, ?, ?, false, ?)
+        `,
+        [formattedOrNo, validated.payDate, validated.amount, canonicalTransNo, stampStr]
+      );
+
+      try {
+        await tx.run(
+          `
+          INSERT INTO audit_log (table_name, action, record_key, new_values, action_by)
+          VALUES ('PAYMENT', 'ADD', ?, ?, ?)
+          `,
+          [
+            formattedOrNo,
+            JSON.stringify({
+              ORNo: formattedOrNo,
+              payDate: validated.payDate,
+              amount: validated.amount,
+              transNo: canonicalTransNo,
+            }),
+            actorName,
+          ]
+        );
+      } catch {
+        // Non-blocking
+      }
+    });
 
     revalidatePath('/customers');
+    revalidatePath('/sales');
+    revalidatePath(`/sales/${canonicalTransNo}`);
+    revalidatePath(`/receipts/${formattedOrNo}`);
+    revalidatePath('/');
     return { success: true, orNo: formattedOrNo };
   } catch (err: any) {
     return { error: sanitizeDbError(err, 'Failed to record payment.') };

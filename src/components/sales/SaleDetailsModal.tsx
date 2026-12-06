@@ -7,6 +7,7 @@ import { deleteLineItemAction, restoreLineItemAction } from '@/app/actions/sales
 import { AddLineItemModal } from './AddLineItemModal';
 import { EditLineItemModal } from './EditLineItemModal';
 import { formatPHP } from '@/lib/utils';
+import { hasRight } from '@/lib/permissions';
 import type {
   SaleItem,
   SaleDetailLineItem,
@@ -20,6 +21,7 @@ interface SaleDetailsModalProps {
   lines: SaleDetailLineItem[];
   products: ProductLookupItem[];
   userRole?: string;
+  userRights?: string[];
 }
 
 export function SaleDetailsModal({
@@ -29,12 +31,16 @@ export function SaleDetailsModal({
   lines,
   products,
   userRole = 'sales',
+  userRights = [],
 }: SaleDetailsModalProps) {
   const router = useRouter();
   const [, startTransition] = useTransition();
 
   const isAdmin = userRole.toLowerCase() === 'admin' || userRole.toLowerCase() === 'superadmin';
-  const canModify = !sale.isDeleted; // Cannot edit lines if entire sale is deleted
+  const canAddLine = !sale.isDeleted && hasRight(userRole, userRights, 'add_sale_detail');
+  const canEditLine = !sale.isDeleted && hasRight(userRole, userRights, 'edit_sale_detail');
+  const canDeleteLine = !sale.isDeleted && hasRight(userRole, userRights, 'delete_sale_detail');
+  const hasAnyAction = !sale.isDeleted && (canEditLine || canDeleteLine || isAdmin);
 
   const [statusFilter, setStatusFilter] = useState<'active' | 'inactive' | 'all'>('active');
   const [isAddLineOpen, setIsAddLineOpen] = useState(false);
@@ -122,7 +128,12 @@ export function SaleDetailsModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Sale Details ${sale.transNo}`}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150"
+    >
       <div className="relative w-full max-w-4xl rounded-2xl border border-slate-200 dark:border-slate-800 bg-[#FCFAF6] dark:bg-slate-900 shadow-2xl overflow-hidden font-sans">
         {/* Header matching Figures 25 & 26 */}
         <div className="flex items-start justify-between px-6 pt-5 pb-3">
@@ -203,7 +214,7 @@ export function SaleDetailsModal({
             <div />
           )}
 
-          {canModify && (
+          {canAddLine && (
             <button
               type="button"
               onClick={() => setIsAddLineOpen(true)}
@@ -219,7 +230,7 @@ export function SaleDetailsModal({
         <div className="px-6 pb-4 overflow-x-auto">
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-850 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
+              <thead className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
                 <tr>
                   <th className="px-4 py-3">PRODUCT</th>
                   <th className="px-4 py-3">QTY</th>
@@ -227,7 +238,7 @@ export function SaleDetailsModal({
                   <th className="px-4 py-3">LINE TOTAL</th>
                   {isAdmin && <th className="px-4 py-3">STATUS</th>}
                   {isAdmin && <th className="px-4 py-3">STAMP</th>}
-                  <th className="px-4 py-3 text-right">ACTIONS</th>
+                  {hasAnyAction && <th className="px-4 py-3 text-right">ACTIONS</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-sans">
@@ -286,12 +297,12 @@ export function SaleDetailsModal({
                           </td>
                         )}
 
-                        <td className="px-4 py-3 text-right whitespace-nowrap">
-                          <div className="flex items-center justify-end gap-1.5">
-                            {canModify && (
-                              <>
-                                {!isDeleted ? (
-                                  <>
+                        {hasAnyAction && (
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            <div className="flex items-center justify-end gap-1.5">
+                              {!isDeleted ? (
+                                <>
+                                  {canEditLine && (
                                     <button
                                       type="button"
                                       onClick={() => setEditingLine(line)}
@@ -299,6 +310,8 @@ export function SaleDetailsModal({
                                     >
                                       Edit
                                     </button>
+                                  )}
+                                  {canDeleteLine && (
                                     <button
                                       type="button"
                                       onClick={() => setDeletingLine(line)}
@@ -306,22 +319,22 @@ export function SaleDetailsModal({
                                     >
                                       Delete
                                     </button>
-                                  </>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleRestoreLine(line)}
-                                    disabled={isSubmitting}
-                                    className="px-2.5 py-1 text-xs rounded border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors shadow-2xs inline-flex items-center gap-1 font-medium cursor-pointer"
-                                  >
-                                    <RotateCcw className="h-3 w-3" />
-                                    <span>Restore</span>
-                                  </button>
-                                )}
-                              </>
-                            )}
-                          </div>
-                        </td>
+                                  )}
+                                </>
+                              ) : isAdmin ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRestoreLine(line)}
+                                  disabled={isSubmitting}
+                                  className="px-2.5 py-1 text-xs rounded border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors shadow-2xs inline-flex items-center gap-1 font-medium cursor-pointer"
+                                >
+                                  <RotateCcw className="h-3 w-3" />
+                                  <span>Restore</span>
+                                </button>
+                              ) : null}
+                            </div>
+                          </td>
+                        )}
                       </tr>
                     );
                   })

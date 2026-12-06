@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { getHopeDb } from '@/lib/hope-db';
+import { computeSaleBalance, roundCurrency, suggestNextOrNo } from '@/lib/payment-balance';
 
 export interface CustomerItem {
   custNo: string;
@@ -42,7 +43,9 @@ export interface CustomerDetailData {
   };
   summary: {
     ordersPlaced: number;
+    totalBilled?: number;
     totalPaid: number;
+    totalBalance?: number;
     paymentCount: number;
     unpaidOrders: number;
     lastPaymentDate: string | null;
@@ -58,7 +61,11 @@ export interface CustomerDetailData {
   eligibleTransactions: {
     transNo: string | number;
     salesDate: string;
+    saleTotal?: number;
+    paidAmount?: number;
+    remainingBalance?: number;
   }[];
+  nextSuggestedOrNo?: string;
 }
 
 export interface PaymentLedgerItem {
@@ -108,66 +115,6 @@ export async function getCustomersPageData(): Promise<{
   metrics: CustomerMetrics;
   recentAudits: CustomerAuditLogItem[];
 }> {
-  if (isSupabaseLive()) {
-    try {
-      const supabase = await createClient();
-      const { data, error } = await supabase
-        .from('CUSTOMER')
-        .select('custNo, custName, address, payterm, is_deleted, stamp')
-        .order('custNo', { ascending: true });
-
-      if (!error && data) {
-        const customers: CustomerItem[] = data.map((r: any) => {
-          const isDeleted = Boolean(r.is_deleted === 1 || r.is_deleted === true || r.is_deleted === '1');
-          return {
-            custNo: String(r.custNo),
-            custName: String(r.custName || ''),
-            address: String(r.address || ''),
-            payterm: String(r.payterm || 'COD'),
-            payTerms: String(r.payterm || 'COD'),
-            isDeleted,
-            status: isDeleted ? 'Inactive' : 'Active',
-            stamp: r.stamp ? String(r.stamp) : null,
-          };
-        });
-
-        let maxNum = 0;
-        for (const c of customers) {
-          const match = c.custNo.match(/^C(\d+)$/i);
-          if (match) {
-            const num = parseInt(match[1], 10);
-            if (!isNaN(num) && num > maxNum) maxNum = num;
-          }
-        }
-        const nextSuggestedCustNo = `C${String(maxNum > 0 ? maxNum + 1 : customers.length + 1).padStart(4, '0')}`;
-
-        const activeCount = customers.filter((c) => !c.isDeleted).length;
-        const inactiveCount = customers.filter((c) => c.isDeleted).length;
-
-        const termCounts: Record<string, number> = { ALL: customers.length, COD: 0, '30D': 0, '45D': 0 };
-        for (const c of customers) {
-          const t = c.payterm || 'COD';
-          termCounts[t] = (termCounts[t] || 0) + 1;
-        }
-
-        return {
-          customers,
-          metrics: {
-            totalCustomers: customers.length,
-            activeCount,
-            inactiveCount,
-            termCounts,
-            nextSuggestedCustNo,
-          },
-          recentAudits: [],
-        };
-      }
-    } catch {
-      // Fallback to SQLite
-    }
-  }
-
-  // SQLite implementation directly querying canonical CUSTOMER table
   const db = getHopeDb();
 
   const rows = await db.query(`
@@ -176,14 +123,18 @@ export async function getCustomersPageData(): Promise<{
     ORDER BY custNo ASC
   `);
 
-  const customers: CustomerItem[] = rows.map((r) => {
+  const customers: CustomerItem[] = rows.map((r: any) => {
     const isDeleted = Boolean(r.is_deleted === 1 || r.is_deleted === true || r.is_deleted === '1');
+    const custNo = r.custNo ?? r.custno ?? '';
+    const custName = r.custName ?? r.custname ?? '';
+    const address = r.address ?? '';
+    const payterm = r.payterm ?? 'COD';
     return {
-      custNo: String(r.custNo),
-      custName: String(r.custName || ''),
-      address: String(r.address || ''),
-      payterm: String(r.payterm || 'COD'),
-      payTerms: String(r.payterm || 'COD'),
+      custNo: String(custNo),
+      custName: String(custName),
+      address: String(address),
+      payterm: String(payterm),
+      payTerms: String(payterm),
       isDeleted,
       status: isDeleted ? 'Inactive' : 'Active',
       stamp: r.stamp ? String(r.stamp) : null,
@@ -212,25 +163,22 @@ export async function getCustomersPageData(): Promise<{
   let recentAudits: CustomerAuditLogItem[] = [];
   try {
     const auditRows = await db.query(`
-      SELECT audit_id, action, record_key, old_values, new_values, action_by, action_at
+      SELECT audit_id, table_name, action, record_key, old_values, new_values, action_by, action_at
       FROM audit_log
       WHERE table_name = 'CUSTOMER'
       ORDER BY audit_id DESC
-      LIMIT 20
+      LIMIT 30
     `);
-
-    recentAudits = auditRows.map((a) => ({
-      auditId: Number(a.audit_id),
-      action: a.action,
-      recordKey: String(a.record_key || ''),
-      oldValues: a.old_values ? String(a.old_values) : null,
-      newValues: a.new_values ? String(a.new_values) : null,
-      actionBy: String(a.action_by || 'system'),
-      actionAt: String(a.action_at || ''),
+    recentAudits = auditRows.map((r: any) => ({
+      auditId: Number(r.audit_id ?? r.auditid ?? 0),
+      action: (r.action || 'EDIT') as any,
+      recordKey: String(r.record_key ?? r.recordkey ?? ''),
+      oldValues: r.old_values ?? r.oldvalues ?? null,
+      newValues: r.new_values ?? r.newvalues ?? null,
+      actionBy: String(r.action_by ?? r.actionby ?? 'system'),
+      actionAt: String(r.action_at ?? r.actionat ?? ''),
     }));
-  } catch {
-    // Non-critical if audit table is empty
-  }
+  } catch {}
 
   return {
     customers,
@@ -244,3 +192,138 @@ export async function getCustomersPageData(): Promise<{
     recentAudits,
   };
 }
+
+function toIsoDate(val: any): string {
+  if (!val) return '';
+  if (val instanceof Date) return val.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+  return String(val).trim().slice(0, 10);
+}
+
+/**
+ * Loads customer master info, itemized active PAYMENT ledger, billed vs paid totals,
+ * and unpaid eligible SALES transactions for balance view and payment recording.
+ */
+export async function getCustomerDetailData(custNo: string): Promise<CustomerDetailData | null> {
+  const cleanCustNo = String(custNo || '').trim().toUpperCase();
+  if (!cleanCustNo) return null;
+
+  const db = getHopeDb();
+  const cust = await db.get<any>(
+    `SELECT custNo, custName, address, payterm, is_deleted FROM CUSTOMER WHERE UPPER(custNo) = ?`,
+    [cleanCustNo]
+  );
+  if (!cust) return null;
+
+  const canonicalCustNo = String(cust.custNo ?? cust.custno ?? cleanCustNo);
+
+  const [salesRows, paymentRows, allOrRows] = await Promise.all([
+    db.query<any>(
+      `
+      SELECT 
+        s.transNo,
+        s.salesDate,
+        (
+          SELECT COALESCE(SUM(
+            sd.quantity * COALESCE((
+              SELECT ph.unitPrice
+              FROM PRICEHIST ph
+              WHERE ph.prodCode = sd.prodCode
+                AND ph.effDate <= s.salesDate
+                AND ph.is_deleted = 0
+              ORDER BY ph.effDate DESC
+              LIMIT 1
+            ), 0)
+          ), 0)
+          FROM SALESDETAIL sd
+          WHERE sd.transNo = s.transNo AND sd.is_deleted = 0
+        ) AS saleTotal
+      FROM SALES s
+      WHERE s.custNo = ? AND s.is_deleted = 0
+      ORDER BY s.salesDate DESC, s.transNo DESC
+      `,
+      [canonicalCustNo]
+    ),
+    db.query<any>(
+      `
+      SELECT p.ORNo, p.payDate, p.amount, p.transNo
+      FROM PAYMENT p
+      JOIN SALES s ON s.transNo = p.transNo
+      WHERE s.custNo = ? AND p.is_deleted = 0 AND s.is_deleted = 0
+      ORDER BY p.payDate DESC, p.ORNo DESC
+      `,
+      [canonicalCustNo]
+    ),
+    db.query<any>('SELECT ORNo FROM PAYMENT ORDER BY ORNo DESC LIMIT 50'),
+  ]);
+
+  const paidByTrans = new Map<string, number>();
+  const paymentHistory = paymentRows.map((r: any) => {
+    const transKey = String(r.transNo ?? r.transno ?? '');
+    const amt = Number(r.amount || 0);
+    paidByTrans.set(transKey, roundCurrency((paidByTrans.get(transKey) || 0) + amt));
+    return {
+      orNo: String(r.ORNo ?? r.orno ?? ''),
+      payDate: toIsoDate(r.payDate ?? r.paydate),
+      amount: amt,
+      transNo: transKey,
+    };
+  });
+
+  let totalBilled = 0;
+  let totalPaid = 0;
+  let unpaidOrders = 0;
+  let earliestSaleDate: string | null = null;
+  const eligibleTransactions: CustomerDetailData['eligibleTransactions'] = [];
+
+  for (const s of salesRows) {
+    const tNo = String(s.transNo ?? s.transno ?? '');
+    const sDate = toIsoDate(s.salesDate ?? s.salesdate);
+    const saleTotal = Number(s.saleTotal ?? s.saletotal ?? 0);
+    const paidForSale = paidByTrans.get(tNo) || 0;
+    const bal = computeSaleBalance(saleTotal, [{ amount: paidForSale }]);
+
+    totalBilled = roundCurrency(totalBilled + bal.saleTotal);
+    totalPaid = roundCurrency(totalPaid + bal.totalPaid);
+    if (!bal.isPaidInFull && bal.saleTotal > 0) {
+      unpaidOrders += 1;
+      eligibleTransactions.push({
+        transNo: tNo,
+        salesDate: sDate,
+        saleTotal: bal.saleTotal,
+        paidAmount: bal.totalPaid,
+        remainingBalance: bal.remainingBalance,
+      });
+    }
+    if (sDate && (!earliestSaleDate || sDate < earliestSaleDate)) {
+      earliestSaleDate = sDate;
+    }
+  }
+
+  const allOrPaid = roundCurrency(paymentHistory.reduce((acc, p) => acc + p.amount, 0));
+  const totalBalance = roundCurrency(Math.max(0, totalBilled - allOrPaid));
+
+  return {
+    customer: {
+      custNo: canonicalCustNo,
+      custName: String(cust.custName ?? cust.custname ?? ''),
+      address: String(cust.address ?? ''),
+      payTerms: String(cust.payterm ?? 'COD'),
+    },
+    summary: {
+      ordersPlaced: salesRows.length,
+      totalBilled,
+      totalPaid: allOrPaid,
+      totalBalance,
+      paymentCount: paymentHistory.length,
+      unpaidOrders,
+      lastPaymentDate: paymentHistory[0]?.payDate || null,
+      lastPaymentOrNo: paymentHistory[0]?.orNo || null,
+      customerSince: earliestSaleDate,
+    },
+    paymentHistory,
+    eligibleTransactions,
+    nextSuggestedOrNo: suggestNextOrNo(allOrRows.map((r: any) => String(r.ORNo ?? r.orno ?? ''))),
+  };
+}
+
+

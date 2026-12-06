@@ -666,18 +666,18 @@ export function EmployeesListView({
             <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50/70 dark:bg-slate-850/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
+                  <thead className="bg-slate-50/70 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
                     <tr>
-                      <th className="px-3.5 py-3">EMP NO</th>
-                      <th className="px-3.5 py-3">LAST NAME</th>
-                      <th className="px-3.5 py-3">FIRST NAME</th>
-                      <th className="px-3.5 py-3">GENDER</th>
-                      <th className="px-3.5 py-3">BIRTH DATE</th>
-                      <th className="px-3.5 py-3">HIRE DATE</th>
-                      <th className="px-3.5 py-3">SEP DATE</th>
-                      {isAdmin && <th className="px-3.5 py-3">STATUS</th>}
-                      {isAdmin && <th className="px-3.5 py-3">STAMP</th>}
-                      <th className="px-3.5 py-3 text-right">ACTIONS</th>
+                      <th className="px-1.5 py-3">EMP NO</th>
+                      <th className="px-1.5 py-3">LAST NAME</th>
+                      <th className="px-1.5 py-3">FIRST NAME</th>
+                      <th className="px-1.5 py-3">SEX</th>
+                      <th className="px-1.5 py-3">BIRTH DATE</th>
+                      <th className="px-1.5 py-3">HIRE DATE</th>
+                      <th className="px-1.5 py-3">SEP DATE</th>
+                      {isAdmin && <th className="px-1.5 py-3">STATUS</th>}
+                      {isAdmin && <th className="px-1.5 py-3">STAMP</th>}
+                      <th className="px-1.5 py-3 text-right">ACTIONS</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-sans">
@@ -700,32 +700,32 @@ export function EmployeesListView({
                               isInactive ? 'bg-rose-50/20 dark:bg-rose-950/10 opacity-75' : ''
                             }`}
                           >
-                            <td className="px-3.5 py-3 font-mono font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                            <td className="px-1.5 py-2.5 font-mono font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
                               {emp.empNo}
                             </td>
-                            <td className="px-3.5 py-3 font-semibold text-slate-800 dark:text-slate-200">
+                            <td className="px-1.5 py-2.5 font-semibold text-slate-800 dark:text-slate-200 max-w-[95px] truncate" title={emp.lastName}>
                               {emp.lastName}
                             </td>
-                            <td className="px-3.5 py-3 text-slate-800 dark:text-slate-200">
+                            <td className="px-1.5 py-2.5 text-slate-800 dark:text-slate-200 max-w-[95px] truncate" title={emp.firstName}>
                               {emp.firstName}
                             </td>
-                            <td className="px-3.5 py-3 text-slate-600 dark:text-slate-300">
+                            <td className="px-1.5 py-2.5 text-slate-600 dark:text-slate-300 whitespace-nowrap">
                               {emp.gender}
                             </td>
-                            <td className="px-3.5 py-3 font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                            <td className="px-1.5 py-2.5 font-mono text-[11px] text-slate-600 dark:text-slate-300 whitespace-nowrap">
                               {emp.birthDate}
                             </td>
-                            <td className="px-3.5 py-3 font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                            <td className="px-1.5 py-2.5 font-mono text-[11px] text-slate-600 dark:text-slate-300 whitespace-nowrap">
                               {emp.hireDate}
                             </td>
-                            <td className="px-3.5 py-3 font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                            <td className="px-1.5 py-2.5 font-mono text-[11px] text-slate-600 dark:text-slate-300 whitespace-nowrap">
                               {emp.sepDate || '—'}
                             </td>
 
                             {isAdmin && (
-                              <td className="px-3.5 py-3 whitespace-nowrap">
+                              <td className="px-1.5 py-2.5 whitespace-nowrap">
                                 <span
-                                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-medium font-sans ${
+                                  className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium font-sans ${
                                     isInactive
                                       ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
                                       : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
@@ -737,19 +737,19 @@ export function EmployeesListView({
                             )}
 
                             {isAdmin && (
-                              <td className="px-3.5 py-3 font-mono text-[10.5px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                              <td className="px-1.5 py-2.5 font-mono text-[10px] text-slate-500 dark:text-slate-400 max-w-[85px] truncate whitespace-nowrap" title={emp.stamp || undefined}>
                                 {emp.stamp || '—'}
                               </td>
                             )}
 
-                            <td className="px-3.5 py-3 text-right whitespace-nowrap">
-                              <div className="flex items-center justify-end gap-1.5">
+                            <td className="px-1.5 py-2.5 text-right whitespace-nowrap">
+                              <div className="flex items-center justify-end gap-1">
                                 {/* History Button: opens JOBHISTORY modal */}
                                 {canViewJobHistory && (
                                   <button
                                     type="button"
                                     onClick={() => setHistoryEmp(emp)}
-                                    className="px-2.5 py-1 text-xs rounded border border-[#041a24]/20 dark:border-slate-700 bg-[#041a24]/5 dark:bg-slate-800 text-[#041a24] dark:text-slate-200 hover:bg-[#041a24]/10 dark:hover:bg-slate-750 transition-colors shadow-2xs cursor-pointer font-medium"
+                                    className="px-2 py-1 text-[11px] rounded border border-[#041a24]/20 dark:border-slate-700 bg-[#041a24]/5 dark:bg-slate-800 text-[#041a24] dark:text-slate-200 hover:bg-[#041a24]/10 dark:hover:bg-slate-750 transition-colors shadow-2xs cursor-pointer font-medium"
                                   >
                                     History
                                   </button>
@@ -761,7 +761,7 @@ export function EmployeesListView({
                                       <button
                                         type="button"
                                         onClick={() => setEditingEmp(emp)}
-                                        className="px-2.5 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors shadow-2xs cursor-pointer"
+                                        className="px-2 py-1 text-[11px] rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors shadow-2xs cursor-pointer"
                                       >
                                         Edit
                                       </button>
@@ -772,7 +772,7 @@ export function EmployeesListView({
                                         onClick={() =>
                                           setDeletingTarget({ type: 'employee', data: emp })
                                         }
-                                        className="px-2.5 py-1 text-xs rounded border border-rose-200 dark:border-rose-900/60 bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors shadow-2xs cursor-pointer"
+                                        className="px-2 py-1 text-[11px] rounded border border-rose-200 dark:border-rose-900/60 bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors shadow-2xs cursor-pointer"
                                       >
                                         Delete
                                       </button>
@@ -802,7 +802,7 @@ export function EmployeesListView({
               </div>
 
               {/* Employees Pagination */}
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850/50 text-xs text-slate-500">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 text-xs text-slate-500">
                 <div className="flex items-center gap-2">
                   <span>Rows per page:</span>
                   <select
@@ -867,7 +867,7 @@ export function EmployeesListView({
             <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50/70 dark:bg-slate-850/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
+                  <thead className="bg-slate-50/70 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
                     <tr>
                       <th className="px-3.5 py-3">JOB CODE</th>
                       <th className="px-3.5 py-3">DESCRIPTION</th>
@@ -972,7 +972,7 @@ export function EmployeesListView({
               </div>
 
               {/* Jobs Pagination */}
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850/50 text-xs text-slate-500">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 text-xs text-slate-500">
                 <div className="flex items-center gap-2">
                   <span>Rows per page:</span>
                   <select
@@ -1036,7 +1036,7 @@ export function EmployeesListView({
             <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50/70 dark:bg-slate-850/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
+                  <thead className="bg-slate-50/70 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
                     <tr>
                       <th className="px-3.5 py-3">DEPT CODE</th>
                       <th className="px-3.5 py-3">DEPARTMENT NAME</th>
@@ -1141,7 +1141,7 @@ export function EmployeesListView({
               </div>
 
               {/* Departments Pagination */}
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850/50 text-xs text-slate-500">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 text-xs text-slate-500">
                 <div className="flex items-center gap-2">
                   <span>Rows per page:</span>
                   <select
@@ -1219,7 +1219,11 @@ export function EmployeesListView({
             </div>
 
             <div className="space-y-1.5 text-xs">
-              {initialDepartments.slice(0, 5).map((d) => (
+              {initialDepartments
+                .filter((d) => !d.isDeleted)
+                .sort((a, b) => (b.activeStaffCount ?? 0) - (a.activeStaffCount ?? 0))
+                .slice(0, 5)
+                .map((d) => (
                 <div
                   key={d.deptCode}
                   className="flex items-center justify-between py-1 px-1.5 rounded hover:bg-slate-50 dark:hover:bg-slate-800/50"
@@ -1280,10 +1284,20 @@ export function EmployeesListView({
               )}
             </div>
 
+            {actionError && (
+              <div className="mt-3 p-2.5 rounded bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-1.5">
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>{actionError}</span>
+              </div>
+            )}
+
             <div className="flex items-center justify-end gap-2 mt-5">
               <button
                 type="button"
-                onClick={() => setDeletingTarget(null)}
+                onClick={() => {
+                  setDeletingTarget(null);
+                  setActionError(null);
+                }}
                 disabled={isSubmitting}
                 className="px-3 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 hover:bg-slate-100"
               >
@@ -1331,6 +1345,7 @@ export function EmployeesListView({
           jobs={initialJobs}
           departments={initialDepartments}
           userRole={userRole}
+          userRights={userRights}
         />
       )}
 

@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getHopeDb, sanitizeDbError, isDatabaseReadOnly, type HopeDatabase } from '@/lib/hope-db';
 import { getCurrentUser, checkUserPermission } from './auth';
+import { validateUniqueEffDate } from '@/lib/hr-validation';
+import { normalizeDbDate } from '@/lib/utils';
 
 function getSqliteDb(): HopeDatabase {
   return getHopeDb();
@@ -78,7 +80,7 @@ const updateEmployeeSchema = z.object({
   gender: z.enum(['M', 'F', 'm', 'f']),
   birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Valid birth date is required'),
   hireDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Valid hire date is required'),
-  sepDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Valid separation date is required').optional().nullable(),
+  sepDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Valid separation date (YYYY-MM-DD) is required').optional().nullable().or(z.literal('')),
 });
 
 const jobSchema = z.object({
@@ -160,64 +162,58 @@ export async function addEmployeeAction(input: AddEmployeeInput) {
     const deptExists = await db.get('SELECT 1 FROM DEPARTMENT WHERE deptCode = ? AND is_deleted = 0', [validated.deptCode]);
     if (!deptExists) return { error: `Department code "${validated.deptCode}" is not active or does not exist.` };
 
-    await db.exec('BEGIN TRANSACTION');
-    try {
-      const maxRow = await db.get<any>(`
-        SELECT COALESCE(MAX(CAST(empNo AS INTEGER)), 0) + 2 AS nextNum FROM EMPLOYEE
-      `);
-      const nextNum = Number(maxRow?.nextNum || 65);
-      const nextEmpNo = String(nextNum).padStart(5, '0');
-      const stampStr = getStampString('CREATED', userName);
+    const maxRow = await db.get<any>(`
+      SELECT COALESCE(MAX(CAST(empNo AS INTEGER)), 0) + 1 AS nextNum FROM EMPLOYEE
+    `);
+    const nextNum = Number(maxRow?.nextNum || 65);
+    const nextEmpNo = String(nextNum).padStart(5, '0');
+    const stampStr = getStampString('CREATED', userName);
 
-      await db.run(`
-        INSERT INTO EMPLOYEE (empNo, lastName, firstName, gender, birthDate, hireDate, sepDate, is_deleted, stamp)
-        VALUES (?, ?, ?, ?, ?, ?, NULL, 0, ?)
-      `, [
-        nextEmpNo,
-        validated.lastName,
-        validated.firstName,
-        validated.gender.toUpperCase(),
-        validated.birthDate,
-        validated.hireDate,
-        stampStr
-      ]);
+    await db.batch([
+      {
+        sql: `INSERT INTO EMPLOYEE (empNo, lastName, firstName, gender, birthDate, hireDate, sepDate, is_deleted, stamp) VALUES (?, ?, ?, ?, ?, ?, NULL, false, ?)`,
+        args: [
+          nextEmpNo,
+          validated.lastName,
+          validated.firstName,
+          validated.gender.toUpperCase(),
+          validated.birthDate,
+          validated.hireDate,
+          stampStr
+        ],
+      },
+      {
+        sql: `INSERT INTO JOBHISTORY (empNo, jobCode, effDate, salary, deptCode, is_deleted, stamp) VALUES (?, ?, ?, ?, ?, false, ?)`,
+        args: [
+          nextEmpNo,
+          validated.jobCode,
+          effDate,
+          validated.salary,
+          validated.deptCode,
+          stampStr
+        ],
+      },
+    ]);
 
-      await db.run(`
-        INSERT INTO JOBHISTORY (empNo, jobCode, effDate, salary, deptCode, is_deleted, stamp)
-        VALUES (?, ?, ?, ?, ?, 0, ?)
-      `, [
-        nextEmpNo,
-        validated.jobCode,
-        effDate,
-        validated.salary,
-        validated.deptCode,
-        stampStr
-      ]);
+    await logAudit(db, 'EMPLOYEE', 'ADD', nextEmpNo, null, {
+      empNo: nextEmpNo,
+      lastName: validated.lastName,
+      firstName: validated.firstName,
+      gender: validated.gender.toUpperCase(),
+      birthDate: validated.birthDate,
+      hireDate: validated.hireDate,
+    }, userName);
 
-      await logAudit(db, 'EMPLOYEE', 'ADD', nextEmpNo, null, {
-        empNo: nextEmpNo,
-        lastName: validated.lastName,
-        firstName: validated.firstName,
-        gender: validated.gender.toUpperCase(),
-        birthDate: validated.birthDate,
-        hireDate: validated.hireDate,
-      }, userName);
+    await logAudit(db, 'JOBHISTORY', 'ADD', `${nextEmpNo}:${validated.jobCode}:${effDate}`, null, {
+      empNo: nextEmpNo,
+      jobCode: validated.jobCode,
+      effDate,
+      salary: validated.salary,
+      deptCode: validated.deptCode,
+    }, userName);
 
-      await logAudit(db, 'JOBHISTORY', 'ADD', `${nextEmpNo}:${validated.jobCode}:${effDate}`, null, {
-        empNo: nextEmpNo,
-        jobCode: validated.jobCode,
-        effDate,
-        salary: validated.salary,
-        deptCode: validated.deptCode,
-      }, userName);
-
-      await db.exec('COMMIT');
-      revalidatePath('/employees');
-      return { success: true, empNo: nextEmpNo };
-    } catch (dbErr: any) {
-      await db.exec('ROLLBACK').catch(() => {});
-      return { error: sanitizeDbError(dbErr, 'Database error creating employee.') };
-    }
+    revalidatePath('/employees');
+    return { success: true, empNo: nextEmpNo };
   } catch (err: any) {
     if (err instanceof z.ZodError) {
       return { error: err.errors[0]?.message || 'Invalid employee details' };
@@ -259,12 +255,17 @@ export async function updateEmployeeAction(input: UpdateEmployeeInput) {
       WHERE empNo = ?
     `, [cleanEmpNo]);
 
-    if (earliestJh?.earliestEffDate && validated.hireDate > earliestJh.earliestEffDate) {
-      return { error: `Hire date cannot be later than earliest job history record (${earliestJh.earliestEffDate}).` };
+    const earliestEff = normalizeDbDate(earliestJh?.earliestEffDate);
+    if (earliestEff && validated.hireDate > earliestEff) {
+      return { error: `Hire date cannot be later than earliest job history record (${earliestEff}).` };
     }
 
     const stampStr = getStampString('EDITED', userName);
     const sepVal = validated.sepDate && validated.sepDate.trim() !== '' ? validated.sepDate.trim() : null;
+
+    if (sepVal && sepVal < validated.hireDate) {
+      return { error: 'Separation date cannot be earlier than hire date.' };
+    }
 
     await db.run(`
       UPDATE EMPLOYEE
@@ -306,6 +307,7 @@ export async function updateEmployeeAction(input: UpdateEmployeeInput) {
     revalidatePath('/employees');
     return { success: true };
   } catch (err: any) {
+    console.error('[updateEmployeeAction Error]:', err);
     if (err instanceof z.ZodError) {
       return { error: err.errors[0]?.message || 'Invalid employee details' };
     }
@@ -328,11 +330,20 @@ export async function deleteEmployeeAction(empNo: string) {
     const existing = await db.get<any>('SELECT is_deleted, sepDate FROM EMPLOYEE WHERE empNo = ?', [cleanEmpNo]);
     if (!existing) return { error: `Employee ${cleanEmpNo} not found.` };
 
+        const today = new Date().toISOString().split('T')[0];
+
+    // Cascade soft-delete active job history first
+    await db.run(`
+      UPDATE JOBHISTORY
+      SET is_deleted = 1, stamp = ?
+      WHERE empNo = ? AND is_deleted = 0
+    `, [stampStr, cleanEmpNo]);
+
     await db.run(`
       UPDATE EMPLOYEE
-      SET is_deleted = 1, stamp = ?
+      SET is_deleted = 1, stamp = ?, sepDate = COALESCE(sepDate, ?)
       WHERE empNo = ?
-    `, [stampStr, cleanEmpNo]);
+    `, [stampStr, today, cleanEmpNo]);
 
     await logAudit(db, 'EMPLOYEE', 'DELETE', cleanEmpNo, { is_deleted: 0 }, { is_deleted: 1 }, userName);
 
@@ -405,7 +416,7 @@ export async function addJobAction(jobCode: string, jobDesc: string) {
 
     await db.run(`
       INSERT INTO JOB (jobCode, jobDesc, is_deleted, stamp)
-      VALUES (?, ?, 0, ?)
+      VALUES (?, ?, false, ?)
     `, [code, desc, stampStr]);
 
     await logAudit(db, 'JOB', 'ADD', code, null, { jobCode: code, jobDesc: desc }, userName);
@@ -531,7 +542,7 @@ export async function addDepartmentAction(deptCode: string, deptName: string) {
 
     await db.run(`
       INSERT INTO DEPARTMENT (deptCode, deptName, is_deleted, stamp)
-      VALUES (?, ?, 0, ?)
+      VALUES (?, ?, false, ?)
     `, [code, name, stampStr]);
 
     await logAudit(db, 'DEPARTMENT', 'ADD', code, null, { deptCode: code, deptName: name }, userName);
@@ -652,8 +663,22 @@ export async function addJobHistoryAction(input: JobHistoryInput) {
       return { error: `Employee ${cleanEmpNo} is separated and cannot receive new job history records.` };
     }
 
-    if (validated.effDate < emp.hireDate) {
-      return { error: `Effective date (${validated.effDate}) cannot be earlier than hire date (${emp.hireDate}).` };
+    const empHire = normalizeDbDate(emp.hireDate);
+    if (empHire && validated.effDate < empHire) {
+      return { error: `Effective date (${validated.effDate}) cannot be earlier than hire date (${empHire}).` };
+    }
+
+    // Check active duplicate effective date per employee (S3-DBA-02)
+    const activeDatesRows = await db.query<any>(
+      'SELECT effDate FROM JOBHISTORY WHERE empNo = ? AND is_deleted = 0',
+      [cleanEmpNo]
+    );
+    const uniqueCheck = validateUniqueEffDate(
+      activeDatesRows.map((r: any) => r.effDate ?? r.effdate),
+      validated.effDate
+    );
+    if (!uniqueCheck.valid) {
+      return { error: uniqueCheck.error || 'Duplicate effective date.' };
     }
 
     // Check composite primary key (empNo, jobCode, effDate)
@@ -683,7 +708,7 @@ export async function addJobHistoryAction(input: JobHistoryInput) {
 
     await db.run(`
       INSERT INTO JOBHISTORY (empNo, jobCode, effDate, salary, deptCode, is_deleted, stamp)
-      VALUES (?, ?, ?, ?, ?, 0, ?)
+      VALUES (?, ?, ?, ?, ?, false, ?)
     `, [cleanEmpNo, cleanJobCode, validated.effDate, validated.salary, cleanDeptCode, stampStr]);
 
     await logAudit(db, 'JOBHISTORY', 'ADD', `${cleanEmpNo}:${cleanJobCode}:${validated.effDate}`, null, {
@@ -813,6 +838,18 @@ export async function restoreJobHistoryAction(empNo: string, jobCode: string, ef
 
     if (!existing) return { error: 'Job history record not found.' };
 
+    const activeDatesRows = await db.query<any>(
+      'SELECT effDate FROM JOBHISTORY WHERE empNo = ? AND is_deleted = 0 AND jobCode <> ?',
+      [cleanEmpNo, cleanJobCode]
+    );
+    const uniqueCheck = validateUniqueEffDate(
+      activeDatesRows.map((r: any) => r.effDate ?? r.effdate),
+      cleanEffDate
+    );
+    if (!uniqueCheck.valid) {
+      return { error: uniqueCheck.error || 'Duplicate effective date.' };
+    }
+
     await db.run(`
       UPDATE JOBHISTORY
       SET is_deleted = 0, stamp = ?
@@ -853,8 +890,8 @@ export async function separateEmployeeAction(input: SeparateEmployeeInput) {
     lastName: existing.lastName,
     firstName: existing.firstName,
     gender: existing.gender,
-    birthDate: existing.birthDate,
-    hireDate: existing.hireDate,
+    birthDate: normalizeDbDate(existing.birthDate),
+    hireDate: normalizeDbDate(existing.hireDate),
     sepDate: input.sepDate,
   });
 }

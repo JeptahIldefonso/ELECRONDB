@@ -155,8 +155,14 @@ Separated in `auth.db` to protect `hope.db`'s 10-table canonical schema:
   - Notice box: *"New accounts are created as User. Superadmin and Admin roles can only be assigned by existing administrators."*
   - Automatically assigns role `User`.
 * **Login Form (Figure 4):**
-  - Inputs: Email address, Password.
-  - Accounts and credentials are created and managed by administrators in User Management.
+  - Inputs: Email address, Password, "Remember me" checkbox, "Forgot password?" link.
+  - Demo accounts helper box for evaluation:
+    - `superadmin@hope.com` (Superadmin)
+    - `admin@hope.com` (Admin)
+    - `user@hope.com` (User)
+  - Google authentication action (demo simulation).
+* **Forgot Password Screen (`/forgot-password`, Figure 5):**
+  - Email input, "Send Reset Link" button, confirmation state.
 
 ---
 

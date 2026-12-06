@@ -42,6 +42,7 @@ const priceRecordSchema = z.object({
   prodCode: z.string().trim().min(1, 'Product code is required').max(6),
   effDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Valid effective date (YYYY-MM-DD) is required'),
   unitPrice: z.number().positive('Unit price must be greater than zero'),
+  allowUpdate: z.boolean().optional(),
 });
 
 export type AddProductInput = z.infer<typeof addProductSchema>;
@@ -77,26 +78,22 @@ export async function addProductAction(input: AddProductInput) {
       return { error: `Product code "${code}" already exists.` };
     }
 
-    // Atomic insert of product and initial price
-    await db.exec('BEGIN TRANSACTION');
-    try {
-      await db.run(`
-        INSERT INTO PRODUCT (prodCode, description, unit, is_deleted, stamp)
-        VALUES (?, ?, ?, 0, ?)
-      `, [code, validated.description, validated.unit, stampStr]);
+    // Atomic insert of product and initial price using LibSQL batch
+    const batchStatements: Array<{ sql: string; args: any[] }> = [
+      {
+        sql: `INSERT INTO PRODUCT (prodCode, description, unit, is_deleted, stamp) VALUES (?, ?, ?, false, ?)`,
+        args: [code, validated.description, validated.unit, stampStr],
+      },
+    ];
 
-      if (validated.initialPrice && validated.effDate) {
-        await db.run(`
-          INSERT INTO PRICEHIST (effDate, prodCode, unitPrice, is_deleted, stamp)
-          VALUES (?, ?, ?, 0, ?)
-        `, [validated.effDate, code, validated.initialPrice, stampStr]);
-      }
-
-      await db.exec('COMMIT');
-    } catch (txErr) {
-      try { await db.exec('ROLLBACK'); } catch {}
-      throw txErr;
+    if (validated.initialPrice && validated.effDate) {
+      batchStatements.push({
+        sql: `INSERT INTO PRICEHIST (effDate, prodCode, unitPrice, is_deleted, stamp) VALUES (?, ?, ?, false, ?)`,
+        args: [validated.effDate, code, validated.initialPrice, stampStr],
+      });
     }
+
+    await db.batch(batchStatements);
 
     // Audit log
     try {
@@ -288,14 +285,37 @@ export async function addPriceAction(input: PriceRecordInput) {
     const db = getSqliteDb();
 
     // Check if price record with same effDate already exists
-    const existing = await db.get('SELECT 1 FROM PRICEHIST WHERE prodCode = ? AND effDate = ?', [code, validated.effDate]);
+    const existing = await db.get<any>('SELECT * FROM PRICEHIST WHERE prodCode = ? AND effDate = ?', [code, validated.effDate]);
     if (existing) {
+      if (validated.allowUpdate) {
+        const editStampStr = getStampString('EDITED', userName);
+        await db.run(`
+          UPDATE PRICEHIST
+          SET unitPrice = ?, is_deleted = 0, stamp = ?
+          WHERE prodCode = ? AND effDate = ?
+        `, [validated.unitPrice, editStampStr, code, validated.effDate]);
+
+        try {
+          await db.run(`
+            INSERT INTO audit_log (table_name, action, record_key, old_values, new_values, action_by)
+            VALUES ('PRICEHIST', 'EDIT', ?, ?, ?, ?)
+          `, [
+            `${code}:${validated.effDate}`,
+            JSON.stringify({ unitPrice: existing.unitPrice }),
+            JSON.stringify({ unitPrice: validated.unitPrice }),
+            userName
+          ]);
+        } catch {}
+
+        revalidatePath('/products');
+        return { success: true, updated: true };
+      }
       return { error: `A price record already exists for ${code} on ${validated.effDate}. Edit that record instead.` };
     }
 
     await db.run(`
       INSERT INTO PRICEHIST (effDate, prodCode, unitPrice, is_deleted, stamp)
-      VALUES (?, ?, ?, 0, ?)
+      VALUES (?, ?, ?, false, ?)
     `, [validated.effDate, code, validated.unitPrice, stampStr]);
 
     try {

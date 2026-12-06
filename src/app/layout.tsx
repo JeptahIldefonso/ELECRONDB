@@ -29,11 +29,7 @@ export const metadata: Metadata = {
   },
   description: `${BRAND.name} PC parts sales and payments monitoring system.`,
   icons: {
-    icon: [
-      { url: '/icon.jpg' },
-      { url: '/logo.jpg' },
-    ],
-    apple: [{ url: '/icon.jpg' }],
+    icon: '/favicon.ico',
   },
 };
 

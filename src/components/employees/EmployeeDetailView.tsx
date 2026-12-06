@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { formatPHP, formatDate } from '@/lib/utils';
+import { hasRight } from '@/lib/permissions';
 import type {
   EmployeeDetailPageData,
   DepartmentItem,
@@ -44,15 +45,23 @@ interface EmployeeDetailViewProps {
   data: EmployeeDetailPageData;
   departments: DepartmentItem[];
   jobs: JobItem[];
+  userRole?: string;
+  userRights?: string[];
 }
 
 export function EmployeeDetailView({
   data,
   departments,
   jobs,
+  userRole = 'user',
+  userRights = [],
 }: EmployeeDetailViewProps) {
   const { employee, currentAssignment, history, latestSaleDate } = data;
   const isSeparated = employee.employmentStatus === 'Separated';
+  const canViewJobHistory = hasRight(userRole, userRights, 'view_job_history');
+  const canAddJobHistory = hasRight(userRole, userRights, 'add_job_history');
+  const canEditEmployee = hasRight(userRole, userRights, 'edit_employee');
+  const canDeleteEmployee = hasRight(userRole, userRights, 'delete_employee');
 
   // Modals state
   const [isNewJobOpen, setIsNewJobOpen] = useState(false);
@@ -88,60 +97,66 @@ export function EmployeeDetailView({
           </div>
 
           <p className="text-xs text-[#52615B] font-mono mt-0.5">
-            Employee no. {employee.empNo}
+            Employee no. {String(employee.empNo).padStart(5, '0')}
           </p>
         </div>
 
         {/* Action Buttons */}
         <div className="flex items-center gap-2">
           {/* New Job Record button */}
-          <div className="relative group">
+          {canAddJobHistory && (
+            <div className="relative group">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={isSeparated}
+                onClick={() => setIsNewJobOpen(true)}
+                className="h-9 px-3 text-xs"
+              >
+                <Plus className="w-3.5 h-3.5 mr-1.5" />
+                New job record
+              </Button>
+              {isSeparated && (
+                <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block bg-[#17231F] text-white text-[11px] py-1 px-2 rounded whitespace-nowrap z-10 shadow">
+                  Separated employees cannot receive new job records
+                </span>
+              )}
+            </div>
+          )}
+
+          {/* Edit Employee button */}
+          {canEditEmployee && (
             <Button
               variant="outline"
               size="sm"
-              disabled={isSeparated}
-              onClick={() => setIsNewJobOpen(true)}
+              onClick={() => setIsEditOpen(true)}
               className="h-9 px-3 text-xs"
             >
-              <Plus className="w-3.5 h-3.5 mr-1.5" />
-              New job record
+              <Edit2 className="w-3.5 h-3.5 mr-1.5" />
+              Edit employee
             </Button>
-            {isSeparated && (
-              <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block bg-[#17231F] text-white text-[11px] py-1 px-2 rounded whitespace-nowrap z-10 shadow">
-                Separated employees cannot receive new job records
-              </span>
-            )}
-          </div>
-
-          {/* Edit Employee button */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsEditOpen(true)}
-            className="h-9 px-3 text-xs"
-          >
-            <Edit2 className="w-3.5 h-3.5 mr-1.5" />
-            Edit employee
-          </Button>
+          )}
 
           {/* Separate Employee button */}
-          <div className="relative group">
-            <Button
-              variant="destructive"
-              size="sm"
-              disabled={isSeparated}
-              onClick={() => setIsSeparateOpen(true)}
-              className="h-9 px-3 text-xs"
-            >
-              <UserX className="w-3.5 h-3.5 mr-1.5" />
-              Separate employee
-            </Button>
-            {isSeparated && (
-              <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block bg-[#17231F] text-white text-[11px] py-1 px-2 rounded whitespace-nowrap z-10 shadow">
-                Employee is already marked as separated
-              </span>
-            )}
-          </div>
+          {canDeleteEmployee && (
+            <div className="relative group">
+              <Button
+                variant="destructive"
+                size="sm"
+                disabled={isSeparated}
+                onClick={() => setIsSeparateOpen(true)}
+                className="h-9 px-3 text-xs"
+              >
+                <UserX className="w-3.5 h-3.5 mr-1.5" />
+                Separate employee
+              </Button>
+              {isSeparated && (
+                <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block bg-[#17231F] text-white text-[11px] py-1 px-2 rounded whitespace-nowrap z-10 shadow">
+                  Employee is already marked as separated
+                </span>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -163,7 +178,7 @@ export function EmployeeDetailView({
             <div className="flex items-center justify-between py-1.5 border-b border-[#E9EDEA]">
               <span className="text-[#52615B] font-medium">Employee no.</span>
               <span className="font-mono font-semibold text-[#17231F]">
-                {employee.empNo}
+                {String(employee.empNo).padStart(5, '0')}
               </span>
             </div>
 
@@ -250,7 +265,11 @@ export function EmployeeDetailView({
             <div className="flex items-center justify-between py-1.5 border-b border-[#E9EDEA]">
               <span className="text-[#52615B] font-medium">Salary</span>
               <span className="font-mono font-semibold tabular-nums text-base text-[#17231F]">
-                {currentAssignment.salary != null ? formatPHP(currentAssignment.salary) : '—'}
+                {!canViewJobHistory
+                  ? 'Restricted'
+                  : currentAssignment.salary != null
+                  ? formatPHP(currentAssignment.salary)
+                  : '—'}
               </span>
             </div>
 
@@ -294,7 +313,13 @@ export function EmployeeDetailView({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E9EDEA]">
-              {history.length === 0 ? (
+              {!canViewJobHistory ? (
+                <tr>
+                  <td colSpan={8} className="py-8 text-center text-[#52615B]">
+                    Job history and salary details require the <span className="font-mono font-semibold">view_job_history</span> right.
+                  </td>
+                </tr>
+              ) : history.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-8 text-center text-[#52615B]">
                     No job records found.
@@ -309,7 +334,7 @@ export function EmployeeDetailView({
                     }`}
                   >
                     <td className="py-2.5 px-3 font-mono text-[#17231F]">
-                      {rec.empNo}
+                      {String(rec.empNo).padStart(5, '0')}
                     </td>
                     <td className="py-2.5 px-3 font-mono font-medium text-[#17231F]">
                       {rec.jobCode}

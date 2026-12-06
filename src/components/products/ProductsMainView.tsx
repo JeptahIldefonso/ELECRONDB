@@ -318,7 +318,7 @@ export function ProductsMainView({
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-850/80 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/80 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                     <th scope="col" className="px-4 py-3 font-mono">PROD CODE</th>
                     <th scope="col" className="px-4 py-3">DESCRIPTION</th>
                     <th scope="col" className="px-4 py-3 font-mono">UNIT</th>
@@ -452,7 +452,7 @@ export function ProductsMainView({
             </div>
 
             {/* Pagination / Table Footer */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850/50 text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 text-xs text-slate-500 dark:text-slate-400">
               <div className="flex items-center gap-2">
                 <span>Rows per page:</span>
                 <select
@@ -536,6 +536,7 @@ export function ProductsMainView({
           product={pricingProduct}
           priceRecords={initialPriceHistory}
           userRole={userRole}
+          userRights={userRights}
         />
       )}
 

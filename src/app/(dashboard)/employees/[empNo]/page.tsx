@@ -43,7 +43,7 @@ export default async function EmployeeDetailPage({ params }: EmployeeDetailPageP
   const empNo = empNoParsed.data;
 
   const [data, lookups] = await Promise.all([
-    getEmployeeDetailPageData(empNo, 'admin'),
+    getEmployeeDetailPageData(empNo, user.role, user.rights || []),
     getDepartmentsAndJobsLookups(),
   ]);
 
@@ -56,6 +56,8 @@ export default async function EmployeeDetailPage({ params }: EmployeeDetailPageP
       data={data}
       departments={lookups.departments}
       jobs={lookups.jobs}
+      userRole={user.role}
+      userRights={user.rights || []}
     />
   );
 }

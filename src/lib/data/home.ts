@@ -44,6 +44,11 @@ export interface HomeKPIData {
   transactionsGrowth: string;
   totalPayments: number;
   totalPaymentsFormatted: string;
+  openBalanceFormatted?: string;
+  totalCustomers?: number;
+  totalReceipts?: number;
+  totalEmployees?: number;
+  separatedEmployees?: number;
   paymentsGrowth: string;
   activeEmployees: number;
   employeesGrowth: string;
@@ -117,18 +122,25 @@ export async function getHomeSummary(forceFailure = false): Promise<HomeSummaryR
     transactionsGrowth: '82 customers • Jun 2010 – Apr 2011',
     totalPayments: 665326.58,
     totalPaymentsFormatted: '₱665,326.58',
+    openBalanceFormatted: '₱23,608.89',
+    totalCustomers: 82,
+    totalReceipts: 165,
+    totalEmployees: 32,
+    separatedEmployees: 5,
     paymentsGrowth: '165 receipts • ₱23,608.89 open balance',
     activeEmployees: 27,
     employeesGrowth: '27 active of 32 staff (5 separated)',
   };
 
   try {
-    if (
+    const db = getHopeDb();
+    const isPg = db.engine === 'postgres';
+    if (!isPg && (
       process.env.NEXT_PUBLIC_SUPABASE_URL &&
       !process.env.NEXT_PUBLIC_SUPABASE_URL.includes('your-project') &&
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY &&
       !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY.includes('your-anon')
-    ) {
+    )) {
       try {
         const supabase = await createClient();
 
@@ -209,57 +221,109 @@ export async function getHomeSummary(forceFailure = false): Promise<HomeSummaryR
     let counts = { ...FALLBACK_COUNTS };
     try {
       const db = getHopeDb();
-      for (const table of Object.keys(FALLBACK_COUNTS)) {
+      if (db.engine === 'postgres') {
         try {
-          const row = await db.get<{ cnt: number }>(`SELECT count(*) as cnt FROM "${table}"`);
-          if (row && typeof row.cnt === 'number') {
-            counts[table] = row.cnt;
+          const unionSql = Object.keys(FALLBACK_COUNTS).map(
+            (t) => `SELECT '${t}' as tbl, count(*)::int as cnt FROM "${t.toLowerCase()}"`
+          ).join(' UNION ALL ');
+          const unionRows = await db.query<{ tbl: string; cnt: number }>(unionSql);
+          for (const r of unionRows) {
+            counts[String(r.tbl).toUpperCase()] = Number(r.cnt ?? 0);
           }
         } catch {
-          // ignore individual missing table
+          // fallback
         }
+      } else {
+        await Promise.all(
+          Object.keys(FALLBACK_COUNTS).map(async (table) => {
+            try {
+              const row = await db.get<{ cnt: number }>(`SELECT count(*) as cnt FROM "${table}"`);
+              if (row && typeof row.cnt === 'number') {
+                counts[table] = row.cnt;
+              }
+            } catch {}
+          })
+        );
       }
 
       // Dynamic KPIs directly from canonical tables & views
       try {
-        const revRow = await db.get<any>('SELECT SUM(totalAmount) as totalRev, count(*) as totalTrans FROM v_sales_summary');
-        const payRow = await db.get<any>('SELECT SUM(amount) as totalPaid FROM PAYMENT');
-        const empRow = await db.get<any>('SELECT count(*) as totalEmp FROM EMPLOYEE WHERE sepDate IS NULL');
+        const [revRow, payRow, empRow, custCountRow] = await Promise.all([
+          db.get<any>('SELECT SUM(totalAmount) as totalRev, count(*) as totalTrans FROM v_sales_summary'),
+          db.get<any>('SELECT SUM(amount) as totalPaid, count(*) as receiptCnt FROM PAYMENT WHERE is_deleted = 0'),
+          db.get<any>('SELECT count(*) as totalAll, SUM(CASE WHEN sepDate IS NULL THEN 1 ELSE 0 END) as activeEmp, SUM(CASE WHEN sepDate IS NOT NULL THEN 1 ELSE 0 END) as sepEmp FROM EMPLOYEE WHERE is_deleted = 0'),
+          db.get<any>('SELECT count(*) as totalCust FROM CUSTOMER WHERE is_deleted = 0'),
+        ]);
 
         const totalSales = Number(revRow?.totalRev || 0);
         const totalTransactions = Number(revRow?.totalTrans || 0);
         const totalPayments = Number(payRow?.totalPaid || 0);
-        const activeEmployees = Number(empRow?.totalEmp || 0);
+        const totalReceipts = Number(payRow?.receiptCnt || counts.PAYMENT || 0);
+        const totalCustomers = Number(custCountRow?.totalCust || counts.CUSTOMER || 0);
+        const activeEmployees = Number(empRow?.activeEmp || 0);
+        const separatedEmployees = Number(empRow?.sepEmp || 0);
+        const totalEmployees = Number(empRow?.totalAll || (activeEmployees + separatedEmployees));
 
         kpis.totalSales = totalSales;
         kpis.totalSalesFormatted = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(totalSales);
         kpis.salesGrowth = `Sum of ${totalTransactions} transactions • Click to audit`;
         kpis.totalTransactions = totalTransactions;
-        kpis.transactionsGrowth = '82 customers • Jun 2010 – Apr 2011';
+        kpis.totalCustomers = totalCustomers;
+        kpis.transactionsGrowth = `${totalCustomers} customer accounts`;
         kpis.totalPayments = totalPayments;
         kpis.totalPaymentsFormatted = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(totalPayments);
+        kpis.totalReceipts = totalReceipts;
         const openBalance = Math.max(0, totalSales - totalPayments);
         const openBalStr = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(openBalance);
-        kpis.paymentsGrowth = `165 receipts • ${openBalStr} open balance`;
+        kpis.openBalanceFormatted = openBalStr;
+        kpis.paymentsGrowth = `${totalReceipts} receipts • ${openBalStr} open balance`;
         kpis.activeEmployees = activeEmployees;
-        kpis.employeesGrowth = `${activeEmployees} active of 32 staff (5 separated)`;
+        kpis.totalEmployees = totalEmployees;
+        kpis.separatedEmployees = separatedEmployees;
+        kpis.employeesGrowth = `${activeEmployees} active of ${totalEmployees} staff (${separatedEmployees} separated)`;
 
         // Detailed Audit Calculations for interactive modals
         try {
-          const allSalesRows = await db.query(`
-            SELECT 
-              s.transNo,
-              s.salesDate,
-              c.custName,
-              COALESCE(COUNT(sd.prodCode), 0) as itemCount,
-              COALESCE(SUM(l.lineAmount), 0.0) as totalAmount
-            FROM SALES s
-            JOIN CUSTOMER c ON c.custNo = s.custNo
-            LEFT JOIN SALESDETAIL sd ON sd.transNo = s.transNo
-            LEFT JOIN v_sale_lines l ON l.transNo = sd.transNo AND l.prodCode = sd.prodCode
-            GROUP BY s.transNo, s.salesDate, c.custName
-            ORDER BY s.salesDate ASC, s.transNo ASC
-          `);
+          const [allSalesRows, custDistRows, allPayRows, allEmpRows] = await Promise.all([
+            db.query(`
+              SELECT 
+                s.transNo,
+                s.salesDate,
+                c.custName,
+                COALESCE(COUNT(sd.prodCode), 0) as itemCount,
+                COALESCE(SUM(l.lineAmount), 0.0) as totalAmount
+              FROM SALES s
+              JOIN CUSTOMER c ON c.custNo = s.custNo
+              LEFT JOIN SALESDETAIL sd ON sd.transNo = s.transNo
+              LEFT JOIN v_sale_lines l ON l.transNo = sd.transNo AND l.prodCode = sd.prodCode
+              GROUP BY s.transNo, s.salesDate, c.custName
+              ORDER BY s.salesDate ASC, s.transNo ASC
+            `),
+            db.query(`
+              SELECT c.custName, count(s.transNo) as transCount, SUM(v.totalAmount) as custTotal
+              FROM CUSTOMER c
+              JOIN SALES s ON s.custNo = c.custNo
+              JOIN v_sales_summary v ON v.transNo = s.transNo
+              GROUP BY c.custName
+              ORDER BY transCount DESC, custTotal DESC
+            `),
+            db.query(`
+              SELECT ORNo, payDate, amount, transNo
+              FROM PAYMENT
+              ORDER BY payDate ASC, ORNo ASC
+            `),
+            db.query(`
+              SELECT 
+                e.empNo,
+                e.firstName || ' ' || e.lastName as fullName,
+                e.hireDate,
+                e.sepDate,
+                COALESCE((SELECT d.deptName FROM JOBHISTORY jh JOIN DEPARTMENT d ON d.deptCode = jh.deptCode WHERE jh.empNo = e.empNo ORDER BY jh.effDate DESC LIMIT 1), 'Staff') as deptName,
+                COALESCE((SELECT j.jobDesc FROM JOBHISTORY jh JOIN JOB j ON j.jobCode = jh.jobCode WHERE jh.empNo = e.empNo ORDER BY jh.effDate DESC LIMIT 1), 'Employee') as jobDesc
+              FROM EMPLOYEE e
+              ORDER BY e.empNo ASC
+            `)
+          ]);
 
           let runSales = 0;
           kpis.salesAudit = allSalesRows.map((r) => {
@@ -276,28 +340,11 @@ export async function getHomeSummary(forceFailure = false): Promise<HomeSummaryR
             };
           });
 
-          // Customer transaction distribution
-          const custDistRows = await db.query(`
-            SELECT c.custName, count(s.transNo) as transCount, SUM(v.totalAmount) as custTotal
-            FROM CUSTOMER c
-            JOIN SALES s ON s.custNo = c.custNo
-            JOIN v_sales_summary v ON v.transNo = s.transNo
-            GROUP BY c.custName
-            ORDER BY transCount DESC, custTotal DESC
-          `);
-
           kpis.customerDistribution = custDistRows.map((r) => ({
             custName: String(r.custName),
             count: Number(r.transCount || 0),
             totalAmountFormatted: new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(Number(r.custTotal || 0)),
           }));
-
-          // Payments calculation audit
-          const allPayRows = await db.query(`
-            SELECT ORNo, payDate, amount, transNo
-            FROM PAYMENT
-            ORDER BY payDate ASC, ORNo ASC
-          `);
 
           let runPay = 0;
           kpis.paymentsAudit = allPayRows.map((r) => {
@@ -312,19 +359,6 @@ export async function getHomeSummary(forceFailure = false): Promise<HomeSummaryR
               runningTotalFormatted: new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(runPay),
             };
           });
-
-          // Employees calculation audit
-          const allEmpRows = await db.query(`
-            SELECT 
-              e.empNo,
-              e.firstName || ' ' || e.lastName as fullName,
-              e.hireDate,
-              e.sepDate,
-              COALESCE((SELECT d.deptName FROM JOBHISTORY jh JOIN DEPARTMENT d ON d.deptCode = jh.deptCode WHERE jh.empNo = e.empNo ORDER BY jh.effDate DESC LIMIT 1), 'Staff') as deptName,
-              COALESCE((SELECT j.jobDesc FROM JOBHISTORY jh JOIN JOB j ON j.jobCode = jh.jobCode WHERE jh.empNo = e.empNo ORDER BY jh.effDate DESC LIMIT 1), 'Employee') as jobDesc
-            FROM EMPLOYEE e
-            ORDER BY e.empNo ASC
-          `);
 
           kpis.employeesAudit = allEmpRows.map((r) => ({
             empNo: Number(r.empNo),
@@ -350,7 +384,7 @@ export async function getHomeSummary(forceFailure = false): Promise<HomeSummaryR
 
     return {
       success: true,
-      isSupabaseConnected: false,
+      isSupabaseConnected: db.engine === 'postgres',
       durationMs,
       data: {
         checkedAt: getPhtFormattedTime(),

@@ -105,8 +105,7 @@ export async function createSaleHeaderAction(input: z.infer<typeof createSaleHea
     const nextRow = await db.get<any>(`
       SELECT COALESCE(
         MAX(CAST(SUBSTR(transNo, 3) AS INTEGER)),
-        MAX(CAST(transNo AS INTEGER)),
-        0
+                0
       ) + 1 AS nextNum FROM SALES
     `);
     const nextNum = Number(nextRow?.nextNum || 125);
@@ -115,7 +114,7 @@ export async function createSaleHeaderAction(input: z.infer<typeof createSaleHea
 
     await db.run(`
       INSERT INTO SALES (transNo, salesDate, custNo, empNo, is_deleted, stamp)
-      VALUES (?, ?, ?, ?, 0, ?)
+      VALUES (?, ?, ?, ?, false, ?)
     `, [transNo, validated.salesDate, validated.custNo, validated.empNo, stampStr]);
 
     await logAudit(db, 'SALES', 'ADD', transNo, null, {
@@ -270,7 +269,7 @@ export async function addLineItemAction(input: z.infer<typeof lineItemSchema>) {
 
     await db.run(`
       INSERT INTO SALESDETAIL (transNo, prodCode, quantity, is_deleted, stamp)
-      VALUES (?, ?, ?, 0, ?)
+      VALUES (?, ?, ?, false, ?)
     `, [cleanTrans, cleanProd, validated.quantity, stampStr]);
 
     await logAudit(db, 'SALESDETAIL', 'ADD', `${cleanTrans}:${cleanProd}`, null, {
@@ -368,6 +367,9 @@ export async function restoreLineItemAction(transNo: string, prodCode: string) {
 // ========================================================================
 export async function getPriceForProductDateAction(prodCode: string, date: string): Promise<number> {
   try {
+    const cleanCode = String(prodCode || '').trim().toUpperCase();
+    const cleanDate = String(date || '').trim().slice(0, 10);
+    if (!cleanCode || !cleanDate) return 0;
     const db = getSqliteDb();
     const row = await db.get<any>(`
       SELECT unitPrice 
@@ -375,7 +377,7 @@ export async function getPriceForProductDateAction(prodCode: string, date: strin
       WHERE prodCode = ? AND effDate <= ? AND is_deleted = 0
       ORDER BY effDate DESC 
       LIMIT 1
-    `, [prodCode, date]);
+    `, [cleanCode, cleanDate]);
     return row ? Number(row.unitPrice) : 0;
   } catch {
     return 0;
@@ -430,39 +432,32 @@ export async function createSaleAction(input: CreateSaleInput) {
     const nextRow = await db.get<any>(`
       SELECT COALESCE(
         MAX(CAST(SUBSTR(transNo, 3) AS INTEGER)),
-        MAX(CAST(transNo AS INTEGER)),
-        0
+                0
       ) + 1 AS nextNum FROM SALES
     `);
     const nextNum = Number(nextRow?.nextNum || 125);
     const transNo = `TR${String(nextNum).padStart(6, '0')}`;
     const stampStr = getStampString('CREATED', userName);
 
-    // 4. Wrap header + lines in an atomic transaction
-    await db.exec('BEGIN TRANSACTION');
-    try {
-      await db.run(`
-        INSERT INTO SALES (transNo, salesDate, custNo, empNo, is_deleted, stamp)
-        VALUES (?, ?, ?, ?, 0, ?)
-      `, [transNo, validatedHeader.salesDate, validatedHeader.custNo, validatedHeader.empNo, stampStr]);
+    // 4. Wrap header + lines in an atomic LibSQL batch transaction
+    const batchStatements: Array<{ sql: string; args: any[] }> = [
+      {
+        sql: `INSERT INTO SALES (transNo, salesDate, custNo, empNo, is_deleted, stamp) VALUES (?, ?, ?, ?, false, ?)`,
+        args: [transNo, validatedHeader.salesDate, validatedHeader.custNo, validatedHeader.empNo, stampStr],
+      },
+    ];
 
-      if (items.length > 0) {
-        for (const item of items) {
-          const cleanProd = String(item.prodCode).trim().toUpperCase();
-          await db.run(`
-            INSERT INTO SALESDETAIL (transNo, prodCode, quantity, is_deleted, stamp)
-            VALUES (?, ?, ?, 0, ?)
-          `, [transNo, cleanProd, Number(item.quantity), stampStr]);
-        }
+    if (items.length > 0) {
+      for (const item of items) {
+        const cleanProd = String(item.prodCode).trim().toUpperCase();
+        batchStatements.push({
+          sql: `INSERT INTO SALESDETAIL (transNo, prodCode, quantity, is_deleted, stamp) VALUES (?, ?, ?, false, ?)`,
+          args: [transNo, cleanProd, Number(item.quantity), stampStr],
+        });
       }
-
-      await db.exec('COMMIT');
-    } catch (txErr) {
-      try {
-        await db.exec('ROLLBACK');
-      } catch {}
-      throw txErr;
     }
+
+    await db.batch(batchStatements);
 
     await logAudit(db, 'SALES', 'ADD', transNo, null, {
       transNo,

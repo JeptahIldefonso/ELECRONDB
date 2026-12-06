@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useTransition, useMemo, useEffect } from 'react';
+import React, { useState, useTransition, useMemo, useEffect, useRef } from 'react';
 import {
   Printer,
   Download,
@@ -115,6 +115,7 @@ export function ReportsMainView({
 
   const [isPending, startTransition] = useTransition();
   const [reportError, setReportError] = useState<string | null>(null);
+  const isFirstMount = useRef(true);
 
   const hasAccessToActiveTab = isAdmin || allowedTabs.includes(activeTab);
 
@@ -129,6 +130,10 @@ export function ReportsMainView({
   // REACTIVE RE-FETCHING WHEN FILTERS CHANGE
   // ------------------------------------------------------------------------
   useEffect(() => {
+    if (isFirstMount.current) {
+      isFirstMount.current = false;
+      return;
+    }
     if (!hasAccessToActiveTab) return;
 
     if (activeTab === 'top-customers') {
@@ -404,7 +409,7 @@ export function ReportsMainView({
               <div className="rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50/70 dark:bg-slate-850/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
+                    <thead className="bg-slate-50/70 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
                       <tr>
                         <th className="py-2.5 px-4 w-16">RANK</th>
                         <th className="py-2.5 px-4 w-28">CUST NO</th>
@@ -433,7 +438,7 @@ export function ReportsMainView({
                       )}
                     </tbody>
                     {topCustomers.length > 0 && (
-                      <tfoot className="bg-slate-50/50 dark:bg-slate-850/50 border-t border-slate-200 dark:border-slate-800 font-mono text-xs font-bold text-slate-900 dark:text-slate-100">
+                      <tfoot className="bg-slate-50/50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800 font-mono text-xs font-bold text-slate-900 dark:text-slate-100">
                         <tr>
                           <td colSpan={3} className="py-2.5 px-4 text-right uppercase tracking-wider text-[11px] text-slate-500">
                             Total:
@@ -456,7 +461,7 @@ export function ReportsMainView({
               <div className="rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50/70 dark:bg-slate-850/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
+                    <thead className="bg-slate-50/70 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
                       <tr>
                         <th className="py-2.5 px-4 w-28">PROD CODE</th>
                         <th className="py-2.5 px-4">DESCRIPTION</th>
@@ -496,7 +501,7 @@ export function ReportsMainView({
               <div className="rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50/70 dark:bg-slate-850/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
+                    <thead className="bg-slate-50/70 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
                       <tr>
                         <th className="py-2.5 px-4 w-16">RANK</th>
                         <th className="py-2.5 px-4 w-28">PROD CODE</th>
@@ -527,7 +532,7 @@ export function ReportsMainView({
                       )}
                     </tbody>
                     {topProducts.length > 0 && (
-                      <tfoot className="bg-slate-50/50 dark:bg-slate-850/50 border-t border-slate-200 dark:border-slate-800 font-mono text-xs font-bold text-slate-900 dark:text-slate-100">
+                      <tfoot className="bg-slate-50/50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800 font-mono text-xs font-bold text-slate-900 dark:text-slate-100">
                         <tr>
                           <td colSpan={4} className="py-2.5 px-4 text-right uppercase tracking-wider text-[11px] text-slate-500">
                             Total:
@@ -550,7 +555,7 @@ export function ReportsMainView({
               <div className="rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50/70 dark:bg-slate-850/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
+                    <thead className="bg-slate-50/70 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
                       <tr>
                         <th className="py-2.5 px-4 w-24">EMP NO</th>
                         <th className="py-2.5 px-4">LAST NAME</th>
@@ -592,7 +597,7 @@ export function ReportsMainView({
               <div className="rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50/70 dark:bg-slate-850/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
+                    <thead className="bg-slate-50/70 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
                       <tr>
                         <th className="py-2.5 px-4 w-24">EMP NO</th>
                         <th className="py-2.5 px-4">LAST NAME</th>
@@ -648,7 +653,7 @@ export function ReportsMainView({
               <div className="rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50/70 dark:bg-slate-850/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
+                    <thead className="bg-slate-50/70 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
                       <tr>
                         <th className="py-2.5 px-4 w-28">EFF DATE</th>
                         <th className="py-2.5 px-4">JOB</th>
@@ -688,7 +693,7 @@ export function ReportsMainView({
               <div className="rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50/70 dark:bg-slate-850/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
+                    <thead className="bg-slate-50/70 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase tracking-wider">
                       <tr>
                         <th className="py-2.5 px-4 w-16">RANK</th>
                         <th className="py-2.5 px-4 w-28">TRANS NO</th>
@@ -721,7 +726,7 @@ export function ReportsMainView({
                       )}
                     </tbody>
                     {topSales.length > 0 && (
-                      <tfoot className="bg-slate-50/50 dark:bg-slate-850/50 border-t border-slate-200 dark:border-slate-800 font-mono text-xs font-bold text-slate-900 dark:text-slate-100">
+                      <tfoot className="bg-slate-50/50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800 font-mono text-xs font-bold text-slate-900 dark:text-slate-100">
                         <tr>
                           <td colSpan={5} className="py-2.5 px-4 text-right uppercase tracking-wider text-[11px] text-slate-500">
                             Total:

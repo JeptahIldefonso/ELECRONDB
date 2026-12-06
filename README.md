@@ -88,29 +88,19 @@ The sidebar displays each section label with a secondary descriptive caption:
 # 1. Install dependencies
 npm install
 
-# 2. Database Commands
-npm run db:verify        # Verifies 10 canonical tables and 928 records
-npm run db:reset         # Resets local working database (hope.work.db) from pristine seed (hope.db)
-npm run db:reset:turso   # Restores production Turso database (requires --confirm=RESET_PRODUCTION_TURSO)
-
-# 3. Start development server
+# 2. Start development server
 npm run dev
 ```
 
 Visit [http://localhost:3000](http://localhost:3000) in your browser. You will be redirected to `/` or `/login`.
 
-### User Authentication & Account Provisioning
-On the `/login` screen, staff authenticate with their email address and password, or register a new account:
-- **Self-Registration**: New accounts register via the Register tab with a minimum 8-character password. Newly registered accounts receive the baseline `User` role per Student Guide §3.1.
-- **Administrator Accounts**: The initial Superadmin account is provisioned via the `DEV_ADMIN_PASSWORD_HASH` environment variable. Role assignments and permission grants are managed by administrators via the System User Management module.
-- **Admin-Initiated Password Reset**: Administrators can reset a user's password directly in User Management (`/users`). The system generates a 12+ character temporary password and flags `mustChangePassword = 1`.
-- **Forced Password Change**: Upon signing in with a temporary password, the user is redirected to `/change-password` and cannot access ERP modules until a new password ($ge 8$ characters) is set.
-- **Developer Break-Glass Rotation**: In emergency lockout situations, generate a new base64 bcrypt hash:
-  ```bash
-  node -e "console.log('base64:' + Buffer.from(require('bcryptjs').hashSync('your-new-password', 10)).toString('base64'))"
-  ```
-  Set `DEV_ADMIN_PASSWORD_HASH="base64:<hash>"` in `.env.local` or Vercel Environment Variables and redeploy. The startup seed routine updates the developer account to the new hash without altering other users.
-- **Session Security**: Sessions are secured with an `httpOnly` cryptographically signed token (`HMAC-SHA256`). When a user's password is changed or reset, their `sessionVersion` increments in the database, immediately invalidating any prior session tokens across all devices.
+### Demo Login Credentials & Account Registration
+On the `/login` screen, you can sign in directly or register a new staff account:
+- 👑 **Executive Administrator** (`admin@hope.demo` / Password: `demo`): Full access including employee records, compensation details, and organization configuration.
+- 💼 **Sales Representative** (`sales@hope.demo` / Password: `demo`): Invoicing, customer account management, and product catalog access.
+- 💳 **Billing Cashier** (`cashier@hope.demo` / Password: `demo`): Payment receipt validation, Official Receipts issuance, and payment records access.
+
+> **Secure Local Account Storage:** Newly registered staff accounts are securely hashed using **bcrypt (10 salt rounds)** and stored permanently in an isolated local database (`auth.db`), preserving the strict 10-table canonical schema of `hope.db`.
 
 ---
 
@@ -133,14 +123,16 @@ On the `/login` screen, staff authenticate with their email address and password
    git push origin main
    ```
 2. In [Vercel](https://vercel.com), click **Add New Project** and import the repository.
-3. Configure the following Environment Variables in the Vercel dashboard:
+3. Configure the required Environment Variables in the Vercel dashboard (see [`.env.example`](.env.example)):
    - `NEXT_PUBLIC_SUPABASE_URL`: Your Supabase Project URL (`https://xxxx.supabase.co`)
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: Your Supabase Anon/Public API Key
-   - `SUPABASE_SERVICE_ROLE_KEY`: Your Supabase Service Role Key (for admin management)
-4. Click **Deploy**. Your system will be live at `https://hope-group4.vercel.app`!
+   - `SUPABASE_SERVICE_ROLE_KEY`: Your Supabase Service Role Key (for server-side admin operations)
+   - `DATABASE_URL`: Your PostgreSQL connection string
+   - `NEXT_PUBLIC_SITE_URL` / `NEXT_PUBLIC_APP_URL`: Deployed site URL (`https://electrondb.vercel.app`)
+   - `AUTH_SECRET`: Secure random secret for session signing
+4. Click **Deploy**. Live deployment: `https://electrondb.vercel.app`
 
 ---
 
-## ⚠️ Limitations
+## ⚠️ Scope Notes
 - Warranty tracking is not included.
-- Reporting and analytics are not included. Sales can be filtered by period, department and sales rep and exported to CSV.

@@ -10,7 +10,6 @@ import {
   Lock,
   PanelLeftClose,
   X,
-  Network,
 } from 'lucide-react';
 import type { UserRole } from '@/lib/types';
 import { logoutAction } from '@/app/actions/auth';
@@ -38,14 +37,14 @@ export function Sidebar({
 
   // Single Source of Truth permission checker via canAccess()
   const isItemVisible = (href: string): boolean => {
-    if (href === '/' || href === '/data-model') return true;
+    if (href === '/') return true;
     if (href === '/sales') return canAccess(userRole, 'sales', userRights);
     if (href === '/customers') return canAccess(userRole, 'customer', userRights);
-    if (href === '/payments') return canAccess(userRole, 'payments', userRights);
     if (href === '/products') return canAccess(userRole, 'products', userRights);
     if (href === '/employees') return canAccess(userRole, 'human-resources', userRights);
     if (href === '/reports') return canAccess(userRole, 'reports', userRights);
     if (href === '/users') return canAccess(userRole, 'user-management', userRights);
+    if (href === '/audit') return isSuperadmin;
     return false;
   };
 
@@ -54,7 +53,6 @@ export function Sidebar({
       section: 'OVERVIEW',
       items: [
         { href: '/', label: 'Home' },
-        { href: '/data-model', label: 'Data Model' },
       ],
     },
     {
@@ -62,7 +60,6 @@ export function Sidebar({
       items: [
         { href: '/sales', label: 'Sales' },
         { href: '/customers', label: 'Customer' },
-        { href: '/payments', label: 'Payments' },
       ],
     },
     {
@@ -84,6 +81,7 @@ export function Sidebar({
             section: 'ADMINISTRATION',
             items: [
               { href: '/users', label: 'User Management' },
+              ...(isSuperadmin ? [{ href: '/audit', label: 'Audit Log' }] : []),
             ],
           },
         ]
@@ -105,26 +103,14 @@ export function Sidebar({
           <Link
             href="/"
             onClick={closeMobileSidebar}
-            className="group flex items-center gap-3 select-none"
+            className="group block select-none"
             aria-label="ElectronDB Monitoring HOPEERP"
           >
-            <div className="relative w-9 h-9 shrink-0 rounded-md overflow-hidden border border-black/10 dark:border-white/10 shadow-2xs bg-white">
-              <Image
-                src="/logo.jpg"
-                alt="ElectronDB Logo"
-                fill
-                sizes="36px"
-                className="object-cover"
-                priority
-              />
+            <div className="font-editorial italic text-[25px] font-normal tracking-tight text-text group-hover:text-accent transition-colors leading-none">
+              ElectronDB
             </div>
-            <div>
-              <div className="font-editorial italic text-[22px] font-normal tracking-tight text-text group-hover:text-accent transition-colors leading-none">
-                ElectronDB
-              </div>
-              <div className="font-mono text-[9px] tracking-widest text-text-muted uppercase mt-1">
-                MONITORING &bull; HOPEERP
-              </div>
+            <div className="font-mono text-[10px] tracking-widest text-text-muted uppercase mt-1">
+              MONITORING &bull; HOPEERP
             </div>
           </Link>
 
@@ -170,9 +156,6 @@ export function Sidebar({
                       )}
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        {item.href === '/data-model' && (
-                          <Network className="w-3.5 h-3.5 text-text-muted group-hover:text-text shrink-0 stroke-[1.5]" />
-                        )}
                         <span className="tracking-tight truncate">{item.label}</span>
                       </div>
                       {hasChevron && (

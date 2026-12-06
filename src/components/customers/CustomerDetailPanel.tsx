@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { formatPHP, formatDate } from '@/lib/utils';
+import { hasRight, normalizeRole } from '@/lib/permissions';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import type { CustomerDetailData } from '@/lib/data/customers';
@@ -35,6 +37,8 @@ interface CustomerDetailPanelProps {
   customerData: CustomerDetailData | null;
   onClose: () => void;
   userRole?: string;
+  userRights?: string[];
+  onRefreshDetail?: () => void;
   isDrawer?: boolean;
 }
 
@@ -42,11 +46,18 @@ export function CustomerDetailPanel({
   customerData,
   onClose,
   userRole = 'sales',
+  userRights = [],
+  onRefreshDetail,
   isDrawer = false,
 }: CustomerDetailPanelProps) {
-  const isAdmin = userRole.toLowerCase() === 'admin';
-  const isSales = userRole.toLowerCase() === 'sales' || isAdmin;
-  const isCashier = userRole.toLowerCase() === 'cashier' || isAdmin;
+  const normRole = normalizeRole(userRole);
+  const isAdminOrSuper = normRole === 'admin' || normRole === 'superadmin';
+  const isSales = hasRight(userRole, userRights, 'edit_customer');
+  const isCashier =
+    isAdminOrSuper ||
+    String(userRole).toLowerCase() === 'cashier' ||
+    hasRight(userRole, userRights, 'add_sale') ||
+    hasRight(userRole, userRights, 'edit_sale');
 
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isRecordPaymentOpen, setIsRecordPaymentOpen] = useState(false);
@@ -180,23 +191,34 @@ export function CustomerDetailPanel({
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs pt-1">
           <div>
-            <span className="text-[11px] text-[#52615B] block">Orders placed</span>
+            <span className="text-[11px] text-[#52615B] block">Total billed</span>
             <span className="text-base font-semibold font-mono text-[#17231F] mt-0.5 block">
-              {summary.ordersPlaced}
+              {formatPHP(summary.totalBilled ?? 0)}
             </span>
           </div>
 
           <div>
             <span className="text-[11px] text-[#52615B] block">Total paid</span>
-            <span className="text-base font-semibold font-mono text-[#17231F] mt-0.5 block">
+            <span className="text-base font-semibold font-mono text-[#245B48] mt-0.5 block">
               {formatPHP(summary.totalPaid)}
             </span>
           </div>
 
           <div>
-            <span className="text-[11px] text-[#52615B] block">Payment count</span>
-            <span className="text-base font-semibold font-mono text-[#17231F] mt-0.5 block">
-              {summary.paymentCount}
+            <span className="text-[11px] text-[#52615B] block">Balance due</span>
+            <span
+              className={`text-base font-semibold font-mono mt-0.5 block ${
+                (summary.totalBalance ?? 0) > 0.005 ? 'text-[#B42318]' : 'text-[#245B48]'
+              }`}
+            >
+              {formatPHP(summary.totalBalance ?? 0)}
+            </span>
+          </div>
+
+          <div>
+            <span className="text-[11px] text-[#52615B] block">Orders placed</span>
+            <span className="text-sm font-semibold font-mono text-[#17231F] mt-0.5 block">
+              {summary.ordersPlaced} ({summary.paymentCount} receipts)
             </span>
           </div>
 
@@ -276,13 +298,20 @@ export function CustomerDetailPanel({
                       {formatDate(p.payDate)}
                     </td>
                     <td className="py-2.5 px-3 font-mono font-medium text-[#17231F] whitespace-nowrap">
-                      #{p.orNo}
+                      <Link
+                        href={`/receipts/${p.orNo}`}
+                        className="text-[#245B48] hover:underline font-semibold"
+                      >
+                        #{p.orNo}
+                      </Link>
                     </td>
                     <td className="py-2.5 px-3 font-mono font-semibold text-[#17231F] text-right whitespace-nowrap">
                       {formatPHP(p.amount)}
                     </td>
                     <td className="py-2.5 px-3 font-mono text-[#245B48] text-right whitespace-nowrap">
-                      #{p.transNo}
+                      <Link href={`/sales/${p.transNo}`} className="hover:underline">
+                        #{p.transNo}
+                      </Link>
                     </td>
                   </tr>
                 ))}
@@ -308,6 +337,8 @@ export function CustomerDetailPanel({
           onClose={() => setIsRecordPaymentOpen(false)}
           custNo={customer.custNo}
           custName={customer.custName}
+          defaultOrNo={customerData.nextSuggestedOrNo}
+          onSuccess={onRefreshDetail}
           eligibleTransactions={eligibleTransactions}
         />
       )}

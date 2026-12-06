@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { recordCustomerPaymentAction } from '@/app/actions/customers';
 import { Button } from '@/components/ui/Button';
-import { formatDate } from '@/lib/utils';
+import { formatDate, formatPHP } from '@/lib/utils';
 import { X, Receipt, AlertCircle, Calendar } from 'lucide-react';
 
 interface RecordCustomerPaymentModalProps {
@@ -12,9 +12,14 @@ interface RecordCustomerPaymentModalProps {
   onClose: () => void;
   custNo: string | number;
   custName: string;
+  defaultOrNo?: string;
+  onSuccess?: () => void;
   eligibleTransactions: {
     transNo: string | number;
     salesDate: string;
+    saleTotal?: number;
+    paidAmount?: number;
+    remainingBalance?: number;
   }[];
 }
 
@@ -23,6 +28,8 @@ export function RecordCustomerPaymentModal({
   onClose,
   custNo,
   custName,
+  defaultOrNo = '',
+  onSuccess,
   eligibleTransactions,
 }: RecordCustomerPaymentModalProps) {
   const router = useRouter();
@@ -46,12 +53,12 @@ export function RecordCustomerPaymentModal({
       if (eligibleTransactions.length > 0) {
         setSelectedTransNo(eligibleTransactions[0].transNo);
       }
-      setOrNo('');
+      setOrNo(defaultOrNo || '');
       setAmount('');
       setPayDate(getTodayManila());
       setErrorMsg(null);
     }
-  }, [isOpen, eligibleTransactions]);
+  }, [isOpen, eligibleTransactions, defaultOrNo]);
 
   if (!isOpen) return null;
 
@@ -77,6 +84,19 @@ export function RecordCustomerPaymentModal({
 
     if (!selectedTransNo || selectedTransNo === 0 || selectedTransNo === '0') {
       setErrorMsg('Please select a valid sales transaction (R-05).');
+      return;
+    }
+
+    if (
+      currentSelectedSale &&
+      typeof currentSelectedSale.remainingBalance === 'number' &&
+      parsedAmount > currentSelectedSale.remainingBalance + 0.005
+    ) {
+      setErrorMsg(
+        `Payment amount cannot exceed remaining balance (${formatPHP(
+          currentSelectedSale.remainingBalance
+        )}).`
+      );
       return;
     }
 
@@ -113,6 +133,7 @@ export function RecordCustomerPaymentModal({
 
       setIsSubmitting(false);
       onClose();
+      if (onSuccess) onSuccess();
       router.refresh();
     } catch {
       setErrorMsg('An unexpected error occurred while saving.');
@@ -181,6 +202,9 @@ export function RecordCustomerPaymentModal({
               {eligibleTransactions.map((t) => (
                 <option key={t.transNo} value={t.transNo}>
                   Transaction #{t.transNo} &mdash; {formatDate(t.salesDate)}
+                  {typeof t.remainingBalance === 'number'
+                    ? ` (Bal: ${formatPHP(t.remainingBalance)})`
+                    : ''}
                 </option>
               ))}
             </select>

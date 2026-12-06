@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { X, AlertCircle, Loader2 } from 'lucide-react';
-import { addLineItemAction } from '@/app/actions/sales';
+import { addLineItemAction, getPriceForProductDateAction } from '@/app/actions/sales';
 import { formatPHP } from '@/lib/utils';
 import type { ProductLookupItem } from '@/lib/data/sales';
 
@@ -19,18 +19,56 @@ export function AddLineItemModal({
   isOpen,
   onClose,
   transNo,
+  salesDate,
   products,
 }: AddLineItemModalProps) {
   const router = useRouter();
 
   const [prodCode, setProdCode] = useState(products[0]?.prodCode || '');
   const [quantity, setQuantity] = useState('1');
+  const [effectiveUnitPrice, setEffectiveUnitPrice] = useState<number>(
+    products[0]?.currentPrice ?? 0
+  );
+  const [isLoadingPrice, setIsLoadingPrice] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!isOpen) return null;
-
   const selectedProd = products.find((p) => p.prodCode === prodCode) || products[0];
+
+  useEffect(() => {
+    if (!isOpen || !selectedProd?.prodCode) return;
+
+    const cleanDate = String(salesDate || '').trim().slice(0, 10);
+    if (!cleanDate) {
+      setEffectiveUnitPrice(selectedProd.currentPrice);
+      return;
+    }
+
+    let cancelled = false;
+    setIsLoadingPrice(true);
+    getPriceForProductDateAction(selectedProd.prodCode, cleanDate)
+      .then((price) => {
+        if (!cancelled) {
+          setEffectiveUnitPrice(price > 0 ? price : selectedProd.currentPrice);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setEffectiveUnitPrice(selectedProd.currentPrice);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoadingPrice(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, selectedProd?.prodCode, selectedProd?.currentPrice, salesDate]);
+
+  if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -136,15 +174,15 @@ export function AddLineItemModal({
           {selectedProd && (
             <div className="p-3 rounded-lg bg-slate-100/70 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 text-xs">
               <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
-                <span>Unit Price:</span>
+                <span>Unit Price{salesDate ? ` (as of ${String(salesDate).slice(0, 10)})` : ''}:</span>
                 <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
-                  {formatPHP(selectedProd.currentPrice)}
+                  {isLoadingPrice ? 'Loading...' : formatPHP(effectiveUnitPrice)}
                 </span>
               </div>
               <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 mt-1">
                 <span>Estimated Line Total:</span>
                 <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
-                  {formatPHP(selectedProd.currentPrice * (parseInt(quantity, 10) || 0))}
+                  {formatPHP(effectiveUnitPrice * (parseInt(quantity, 10) || 0))}
                 </span>
               </div>
             </div>

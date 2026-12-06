@@ -1,94 +1,79 @@
-# Dependencies
+# dependencies
 /node_modules
 /.pnp
-.pnp.*
 .pnp.js
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
+.yarn/install-state.gz
 
-# Next.js and build output
+# testing
+/coverage
+/test-results/
+/playwright-report/
+
+# next.js
 /.next/
 /out/
+
+# production
 /build
-/dist
-*.tsbuildinfo
-next-env.d.ts
 
-# Vercel
-.vercel
+# misc
+.DS_Store
+Thumbs.db
+*.pem
+*.bak
+*.sqlite3-journal
+*-journal
 
-# Environment and secrets (only .env.example is tracked)
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# local env files
 .env
-.env.*
+.env*
 *.env
 .env.local
 .env*.local
 !.env.example
-*.pem
-*.key
-*.p12
-*.pfx
 
-# Local databases. hope.db is the master seed and MUST stay tracked.
-# Never add a blanket *.db rule.
-hope.work.db
-hope.work.db*
-hope.work.db-*
+# isolated auth credentials
 auth.db
 auth.db*
+hope.work.db
+hope.work.db*
+
+# backups and local database working files (hope.db remains tracked)
+backups/
+*.bak
+*.backup
+hope.work.db-*
 auth.db-*
 *.db-wal
 *.db-shm
 *.db-journal
-*-journal
-*.sqlite
-*.sqlite3
-*.sqlite-*
-*.sqlite3-journal
 
-# Backups and dumps (contain password hashes)
-backups/
-*.bak
-*.backup
-turso-*-backup.sql
+# vercel
+.vercel
 
-# Test and tooling output
-/coverage
+# typescript / Next.js generated types
+*.tsbuildinfo
+next-env.d.ts
+
+# test & tooling outputs
+/coverage/
 /test-results/
 /playwright-report/
-.eslintcache
-.turbo/
-.cache/
 
-# Logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-
-# OS
-.DS_Store
-Thumbs.db
-ehthumbs.db
-Desktop.ini
-$RECYCLE.BIN/
-
-# Editors
-.idea/
-.vscode/*
-!.vscode/extensions.json
-*.swp
-*.swo
-*~
-
-# Scratch and AI agent configurations
+# scratch and temporary files
+cookies.txt
 *.tmp
 .tmp/
 tmp/
 scratch/
+
+# AI agent configurations
 .agent/
 .agents/
+scratch/chrome-profile/

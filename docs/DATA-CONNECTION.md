@@ -1,156 +1,171 @@
-# Data Connection & Database Architecture — ElectronDB ERP
+# Data Connection & Database Architecture — Hope, Inc. ERP
 
-This document explains how database connections, data persistence, and health monitoring work in the **ElectronDB ERP** (Hope, Inc. ERP) project across both local development and cloud deployment on Vercel.
-
----
-
-## 1. Dual-Engine Architecture Overview
-
-To balance **local zero-setup offline speed** with **persistent cloud writes on Vercel serverless**, ElectronDB ERP uses an adaptive architecture:
-
-| Environment | Database Engine | Database Target | Writes Persist? | Role / Safety |
-| :--- | :--- | :--- | :--- | :--- |
-| **Local Development** | Native SQLite (`@libsql/client` `file:` adapter) | `hope.work.db` (working copy in repo root) | **Yes** (persists in `hope.work.db`) | Master `hope.db` is pristine (928 rows). Working copy can be reset anytime via `npm run db:reset`. |
-| **Production (Configured)** | Turso Cloud libSQL (`@libsql/client` remote) | `TURSO_DATABASE_URL` (libsql cloud cluster) | **Yes** (persists across all Vercel cold starts) | Multi-replica distributed SQLite with full ACID transactions. |
-| **Production (Fallback)** | Native SQLite (Bundled read-only) | Bundled `hope.db` | **No** (Safe Read-Only Mode) | If `TURSO_DATABASE_URL` is omitted, write actions display friendly read-only notices instead of throwing raw database errors. |
+This document explains how database connections work in the Hope, Inc. ERP project across both local development and cloud deployment on Vercel. Written for student developers and team members to understand the data lifecycle from the browser to SQLite.
 
 ---
 
-## 2. End-to-End Data Path
+## 1. End-to-End Data Path
+
+The diagram below maps how a request travels from a user's web browser down into SQLite database files on disk, contrasting local development with cloud execution on Vercel.
 
 ```text
 ===================================================================================
 1. USER BROWSER
    │
-   ├─► Navigates to Page (e.g., /sales, /products, /employees)
-   │     │  (Next.js Server Component executes data queries)
+   ├─► Navigates to Page (e.g., http://localhost:3000/ or https://...vercel.app/)
+   │     │  (Server Component renders on Next.js Server)
    │     ▼
-   └─► User Action (e.g., Create Sale, Add Employee, Record Payment)
-         │  (Server Action with Zod validation and atomic transactions)
+   └─► Client-side Status Check (fetch to /api/health/db)
+         │  (Client Component sends cookies automatically)
          ▼
 ===================================================================================
-2. SERVER RUNTIME (Next.js App Router)
+2. NEXT.JS APP ROUTER (Server Runtime)
    │
-   ├── Server Actions: src/app/actions/*.ts
-   │     │ Enforces role permissions (checkUserPermission)
-   │     │ Wraps multi-table mutations in BEGIN / COMMIT / ROLLBACK
+   ├── Page Route: src/app/(dashboard)/page.tsx
+   │     │ Calls: getHomeSummary() in src/lib/data/home.ts
    │     ▼
-   └── Data Access Layer: src/lib/data/*.ts
-         │ Queries analytics, audit trails, and master records
+   └── API Route: src/app/api/health/db/route.ts
+         │ Verifies user: getCurrentUser() in src/app/actions/auth.ts
+         │ Calls: checkDatabaseHealth() in src/lib/db-health.ts
          ▼
 ===================================================================================
-3. UNIFIED DATABASE CLIENT (src/lib/hope-db.ts)
+3. DATA LAYER & CANONICAL DATABASE HELPER (src/lib/hope-db.ts)
    │
-   ├─► Checks Environment:
-   │     ├─► Are TURSO_DATABASE_URL & TURSO_AUTH_TOKEN set?
-   │     │     ▼
-   │     │   [YES: TURSO CLOUD ENGINE]
-   │     │   Connects via @libsql/client remote HTTP/WebSocket
-   │     │   Full read-write persistence across all serverless invocations
+   ├─► Checks Environment: Is process.env.VERCEL defined?
    │     │
-   │     └─► [NO / LOCAL DEVELOPMENT]
-   │           ▼
-   │           ├─► On Vercel: Opens bundled hope.db in read-only mode
-   │           └─► Locally: Auto-creates hope.work.db from pristine hope.db
-   │               Connects via @libsql/client file: adapter
+   │     ├─► [LOCAL DEVELOPMENT]
+   │     │     Path: path.join(process.cwd(), 'hope.db')
+   │     │     Directly opens the local hope.db file in project root.
+   │     │
+   │     └─► [VERCEL SERVERLESS DEPLOYMENT]
+   │           Source: path.join(process.cwd(), 'hope.db')  (Read-only Lambda container)
+   │           Target: path.join('/tmp', 'hope.db')         (Writable ephemeral RAM-disk)
+   │           Lifecycle:
+   │             1. Build Time: Next.js bundles hope.db via outputFileTracingIncludes.
+   │             2. Cold Start: Shared Promise copies hope.db -> /tmp/hope.db once per instance.
+   │             3. Each Request: Reuses existing /tmp/hope.db file.
+   │
    ▼
 ===================================================================================
-4. DATABASE STORAGE
+4. NATIVE SQL ENGINE (node:sqlite DatabaseSync)
    │
-   ├── Canonical 10 ERP Tables (928 records):
+   ├─► hope.db  (928 Canonical Records across 10 ERP Tables)
    │     CUSTOMER (82), PRODUCT (57), PRICEHIST (79), EMPLOYEE (32),
    │     JOB (14), DEPARTMENT (8), JOBHISTORY (54), SALES (124),
    │     SALESDETAIL (313), PAYMENT (165)
    │
-   ├── Audit Logging:
-   │     audit_log (Tracks every INSERT, UPDATE, DELETE with before/after JSON)
-   │
-   └── Unified Authentication & RBAC:
-         USERS, RIGHTS (36 permissions), USERRIGHTS
+   └─► auth.db  (User accounts, salted bcrypt hashes, and 36 permissions)
+         Initialized in /tmp/auth.db on cold start via ensureAuthDb().
 ===================================================================================
 ```
 
----
+### When Each File is Created or Copied
 
-## 3. Database Isolation: Master Seed vs. Working Database
-
-To safeguard canonical test fixtures and report assertions, the project strictly isolates master data from mutations during local development:
-
-1. **`hope.db` (Master Seed):**
-   - Committed to git.
-   - Contains exactly **928 canonical records**.
-   - NEVER written to directly during application execution.
-   - Verified via: `npm run db:verify -- --master`
-
-2. **`hope.work.db` (Local Working Copy):**
-   - Automatically generated on first run by copying `hope.db`.
-   - Ignored by git (`.gitignore`).
-   - Receives all local insertions, edits, and deletions.
-   - Can be wiped and restored to canonical 928 rows anytime via:
-     ```bash
-     npm run db:reset
-     ```
-
----
-
-## 4. Production Turso Cloud Setup & Migration
-
-### A. Environment Variables Required on Vercel
-Add the following in your **Vercel Project Settings → Environment Variables**:
-
-| Variable | Description | Example |
+| Stage | What Happens to `hope.db` | What Happens to `auth.db` |
 | :--- | :--- | :--- |
-| `TURSO_DATABASE_URL` | The `libsql://` connection URL from Turso | `libsql://electrondb-hope-yourteam.turso.io` |
-| `TURSO_AUTH_TOKEN` | The secret access token generated for your database | `eyJhbGciOiJIUzI1NiIsInR5...` |
-
-*(Never commit these secrets to git. Keep them strictly in Vercel environment variables or your local `.env.local` for testing).*
-
-### B. Initializing Turso with Canonical Parity
-To populate your remote Turso database with all 10 canonical tables, 928 records, and auth credentials, run the guarded migration script:
-
-```powershell
-node scripts/reset-turso.mjs --confirm=RESET_PRODUCTION_TURSO
-```
-
-The script performs:
-1. Complete table schema creation from `hope.db`.
-2. Safe batch insertion of all 928 canonical records.
-3. Creation of `USERS`, `RIGHTS` (36 rights), and `USERRIGHTS`.
-4. Automated verification asserting exact headline parity:
-   - **Total Sales:** ₱688,935.47
-   - **Sales Transactions:** 124
-   - **Official Receipts:** 165
-   - **Active Workforce:** 27
+| **Build Time** (`npm run build`) | Next.js traces `hope.db` via `outputFileTracingIncludes` in `next.config.ts` so it is packaged into the serverless bundle. | Not copied. `auth.db` schema is created dynamically at runtime. |
+| **Cold Start** (First serverless invocation) | The serverless instance boots. Our shared initialization helper copies `hope.db` from the read-only bundle directory (`process.cwd()`) to `/tmp/hope.db`. | `ensureAuthDb()` runs, creates `USERS`, `RIGHTS`, and `USERRIGHTS` tables in `/tmp/auth.db`, and seeds the default demo accounts. |
+| **Each Request** (Subsequent clicks) | Opens `/tmp/hope.db` instantly. Zero copy overhead. | Reads or writes `/tmp/auth.db` directly. |
 
 ---
 
-## 5. Backup & Disaster Recovery
+## 2. Why Vercel Serverless Needs Special Handling
 
-### Local Database Backup
-```powershell
-# Copy working state to a timestamped backup
-Copy-Item hope.work.db "backups/hope.work.$(Get-Date -Format 'yyyyMMdd-HHmmss').db"
-```
+Deploying a traditional relational database file like SQLite (`hope.db`) to a serverless platform like Vercel introduces unique architectural constraints that differ from running on your local computer.
 
-### Remote Turso Cloud Backup
-Using the Turso CLI:
-```bash
-turso db dump <your-db-name> > backup-turso-$(date +%Y%m%d).sql
-```
+### A. The Read-Only Filesystem
+In Vercel Serverless Functions (powered by AWS Lambda under the hood), the execution root directory (`process.cwd()`) is **strictly read-only**. 
+- SQLite cannot open a database file in default read-write mode inside `process.cwd()`. Doing so triggers an `EROFS: read-only file system` operating system error.
+- The **only writable directory** in a serverless function is `/tmp`.
+- `/tmp` is a temporary, in-memory mount with up to 512 MB of space. Therefore, `hope.db` must be copied from `process.cwd()/hope.db` to `/tmp/hope.db` before opening.
 
-To restore from the canonical master at any time:
-```powershell
-npm run db:reset:turso -- --confirm=RESET_PRODUCTION_TURSO
-```
+### B. Cold Starts and Ephemeral Lifecycles
+- When no traffic reaches your site for several minutes, Vercel scales serverless functions down to zero instances to conserve resources.
+- When a user visits the site again, Vercel initiates a **Cold Start**: spinning up a fresh Node.js container, unpacking the code bundle, and starting the process.
+- Any file previously created in `/tmp` disappears when the instance terminates. When a new container boots, `/tmp` starts completely empty again.
+
+### C. Multiple Serverless Instances (Concurrency)
+- If multiple users visit the site simultaneously, Vercel spawns multiple parallel Lambda containers.
+- Each container has its own private, isolated `/tmp` directory. Container A cannot see or access `/tmp` in Container B.
+
+### D. Why Writes Do Not Persist
+- Because `/tmp` is discarded when a container goes to sleep, any inserts or edits made by users on the deployed site will **not persist across redeployments or container restarts**.
+- For production ERP systems requiring permanent write persistence across serverless restarts, an external managed database (such as Supabase PostgreSQL) is used. For coursework and demonstration, SQLite in `/tmp` provides a self-contained, lightning-fast sandbox.
 
 ---
 
-## 6. Production Access Control & Read-Only Safety
+## 3. How Health Status and Stat Cards Make Decisions
 
-To protect database integrity on the public deployment:
-1. **One-Click Superadmin Access Disabled on Vercel:**
-   In production, write actions are restricted to preserving canonical database integrity. User roles and permissions are enforced strictly via the authenticated session.
-2. **Superadmin Login Requires Credentials:**
-   Full administrator privileges require typing the genuine account credentials in the sign-in form.
-3. **Friendly Error Sanitization:**
-   Raw SQLite or libSQL error strings are intercepted by `sanitizeDbError()` and replaced with user-friendly error banners in the UI.
+### How `/api/health/db` Decides Status
+
+When a request arrives at `/api/health/db`, `checkDatabaseHealth()` inspects `hope.db` through the following sequence:
+
+```mermaid
+flowchart TD
+    A["Request to /api/health/db"] --> B{"Is user authenticated?"}
+    B -- "No (missing cookie)" --> C["Return 401 Unauthorized<br/>reason: 'unauthorized'"]
+    B -- "Yes" --> D["Open database via shared helper"]
+    D --> E{"File exists in /tmp?"}
+    E -- "No / Missing" --> F["Status: disconnected<br/>reason: 'file_missing'"]
+    E -- "Yes" --> G["Execute 'SELECT 1' ping"]
+    G -- "Fails" --> H["Status: disconnected<br/>reason: 'open_failed'"]
+    G -- "Success" --> I["Query sqlite_master for 10 Canonical Tables"]
+    I --> J{"How many tables found?"}
+    J -- "0 tables" --> K["Status: disconnected<br/>reason: 'table_missing'"]
+    J -- "1 to 9 tables" --> L["Status: partial<br/>reason: 'table_missing'"]
+    J -- "All 10 tables present" --> M["Status: connected<br/>tablesFound: 10, latencyMs: <5ms"]
+```
+
+1. **Authentication Check:** Requires a valid session cookie (`hope_demo_email` / `hope_demo_role`) or Supabase auth token. Unauthenticated requests receive HTTP 401.
+2. **Ping Test:** Runs `SELECT 1 as ping` to verify the SQLite engine can parse queries.
+3. **Table Verification:** Checks `sqlite_master` for the presence of all 10 canonical tables (`CUSTOMER`, `PRODUCT`, `PRICEHIST`, `EMPLOYEE`, `JOB`, `DEPARTMENT`, `JOBHISTORY`, `SALES`, `SALESDETAIL`, `PAYMENT`).
+4. **Status Classification:**
+   - **`connected` (Green):** All 10 tables exist and respond to `COUNT(*)`.
+   - **`partial` (Amber):** Between 1 and 9 tables exist.
+   - **`disconnected` (Red):** 0 tables exist, or an uncaught file/open error occurred.
+   - **`unverified` (Neutral Gray):** Network error or HTTP 401/500 occurred before the check could run.
+
+### How Stat Cards Decide Between a Number and a Dash
+
+Stat cards must **never hide good business data** simply because a client-side health ping failed. The decision rule is decoupled:
+
+- **Shows Real Number (e.g., `₱688,935.47`, `124`, `27`):** When the server-side page render successfully queried the canonical database.
+- **Shows Dash (`—`):** Only when the business data query for that specific metric genuinely returned `null` or failed.
+
+---
+
+## 4. Node.js Version Requirements
+
+`node:sqlite` is a built-in module introduced in **Node.js v22.5.0**. It does not exist in Node.js 18 or 20.
+
+If Vercel runs an older Node runtime, attempting to import `node:sqlite` throws:
+```text
+Error: Cannot find module 'node:sqlite'
+```
+
+### Where Node Version is Configured:
+1. **`package.json` Engines Field:**
+   ```json
+   {
+     "engines": {
+       "node": ">=22.0.0"
+     }
+   }
+   ```
+   Vercel reads `package.json` during build time and automatically selects Node.js 22.x.
+2. **Vercel Project Dashboard:**
+   - Navigate to **Project Settings** → **General**.
+   - Under **Node.js Version**, verify it is set to **`22.x`**.
+
+---
+
+## 5. Troubleshooting Guide
+
+| Symptom | Likely Cause | How to Check | Resolution |
+| :--- | :--- | :--- | :--- |
+| **Status pill is Gray ("Could not verify")** | User is logged out or session cookie expired (HTTP 401). | DevTools → Network → Click `/api/health/db` → Check Status Code. | Log in at `/login`. Status turns green immediately. |
+| **Status pill is Red (`file_missing`)** | `hope.db` was not bundled into Vercel Serverless Function. | Run `npm run build` locally, verify `outputFileTracingIncludes` in `next.config.ts`. | Add `outputFileTracingIncludes: { '/**': ['./hope.db', './auth.db'] }` in `next.config.ts`. |
+| **Status pill is Red (`open_failed`)** | File permissions or attempt to open `process.cwd()/hope.db` read-write on Vercel. | Check Vercel Function logs for `EROFS: read-only file system`. | Ensure database path uses `/tmp/hope.db` via `getHopeDbPath()`. |
+| **Status pill is Red (`timeout`)** | Serverless cold start exceeded timeout threshold. | Check response latency in Network tab. | Ensure cold start timeout allows 8 seconds for initial copy; subsequent checks use 3s. |
+| **Status pill is Amber (`table_missing`)** | Partial schema or table migration missing. | Hover status pill to view popover table list. | Re-seed missing tables from `database/HopeDB_audit.sql`. |
+| **Stat cards show `—` on fresh load** | Health check status mistakenly coupled to KPI cards. | Check `DashboardKpis.tsx` props. | Decouple KPI cards so they render server-fetched metrics independently. |

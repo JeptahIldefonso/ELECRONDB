@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import type { DbHealthResult } from '@/lib/db-health';
 import {
@@ -11,7 +11,6 @@ import {
   RefreshCw,
   Database,
   Info,
-  ArrowRight,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -30,7 +29,7 @@ export function DbStatusPill({ onStatusChange }: DbStatusPillProps) {
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   // Fetch health data client-side after initial render
-  const fetchHealth = useCallback(async (forceFresh = false) => {
+  const fetchHealth = async (forceFresh = false) => {
     try {
       setLoading(true);
       const res = await fetch(`/api/health/db${forceFresh ? '?fresh=1' : ''}`);
@@ -94,7 +93,7 @@ export function DbStatusPill({ onStatusChange }: DbStatusPillProps) {
     } finally {
       setLoading(false);
     }
-  }, [onStatusChange]);
+  };
 
   useEffect(() => {
     fetchHealth(false);
@@ -118,7 +117,7 @@ export function DbStatusPill({ onStatusChange }: DbStatusPillProps) {
       clearInterval(interval);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [fetchHealth]);
+  }, []);
 
   // Close on outside click or Escape key
   useEffect(() => {
@@ -366,20 +365,12 @@ export function DbStatusPill({ onStatusChange }: DbStatusPillProps) {
             </div>
           </div>
 
-          {/* Explanatory Footer Note & Data Model Link */}
+          {/* Explanatory Footer Note */}
           <div className="mt-3 pt-2.5 border-t border-border flex items-center justify-between gap-2 text-[10.5px]">
             <div className="flex items-center gap-1.5 text-text-muted min-w-0">
               <Info className="w-3.5 h-3.5 text-text-faint shrink-0" />
-              <span className="truncate">Live tables</span>
+              <span className="truncate">Live verified database tables</span>
             </div>
-            <Link
-              href="/data-model"
-              onClick={() => setIsOpen(false)}
-              className="font-mono text-[10.5px] font-semibold text-accent hover:underline flex items-center gap-1 shrink-0 cursor-pointer"
-            >
-              <span>View data model</span>
-              <ArrowRight className="w-3 h-3" />
-            </Link>
           </div>
         </div>
       )}
