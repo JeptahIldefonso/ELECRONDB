@@ -42,14 +42,14 @@ export default async function DashboardLayout({
               <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono">
                 <div className="flex items-center space-x-2.5">
                   <div className="w-5 h-5 rounded bg-[#0284C7] flex items-center justify-center font-bold text-white text-[11px]">
-                    H
+                    E
                   </div>
-                  <span className="font-editorial text-sm text-white dark:text-text font-normal">
-                    Hope, Inc. ERP
+                  <span className="font-editorial italic text-sm text-white dark:text-text font-normal">
+                    ElectronDB
                   </span>
                   <span className="text-white/30 dark:text-border-control">&bull;</span>
                   <span className="text-[10px] uppercase tracking-wider text-white/70 dark:text-text-muted font-mono">
-                    Enterprise Resource Planning &bull; 10 Tables &bull; 3 Roles
+                    Operations &amp; Monitoring System
                   </span>
                 </div>
                 <div className="text-[10px] text-white/50 dark:text-text-faint tracking-wider">

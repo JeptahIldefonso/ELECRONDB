@@ -663,7 +663,7 @@ export default function LoginPage() {
 
       {/* Footer */}
       <footer className="relative z-10 w-full max-w-5xl mx-auto px-6 py-4 text-center text-xs font-mono text-[#41555e]">
-        ElectronDB ERP &bull; Student Explainer
+        ElectronDB ERP &bull; Hope, Inc.
       </footer>
     </div>
   );

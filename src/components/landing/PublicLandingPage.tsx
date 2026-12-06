@@ -141,7 +141,7 @@ export function PublicLandingPage() {
 
       {/* Footer */}
       <footer className="border-t border-black/10 dark:border-white/10 py-6 text-center text-xs text-[#64748B] dark:text-[#94A3B8]">
-        Hope, Inc. ERP &bull; Student Explainer &bull; 100% Faithful Implementation
+        ElectronDB ERP &bull; Hope, Inc.
       </footer>
     </div>
   );

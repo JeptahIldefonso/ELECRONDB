@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
-import { Bell, ChevronDown, Menu, LogOut, ShieldCheck } from 'lucide-react';
+import { ChevronDown, Menu, LogOut, ShieldCheck } from 'lucide-react';
 import { useSidebar } from './SidebarContext';
 import { logoutAction } from '@/app/actions/auth';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
@@ -95,16 +95,6 @@ export function Header({ userRole = 'Admin', userName = 'Administrator' }: Heade
 
         {/* Pill Capsule Theme Toggle */}
         <ThemeToggle variant="pill" />
-
-        {/* Notification Bell */}
-        <button
-          type="button"
-          title="Notifications"
-          aria-label="Notifications"
-          className="relative p-1.5 text-text-muted hover:text-text hover:bg-surface-2 rounded-[2px] transition-colors cursor-pointer"
-        >
-          <Bell className="w-4 h-4" />
-        </button>
 
         {/* User Profile Dropdown */}
         <div className="relative" ref={menuRef}>

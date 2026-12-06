@@ -137,6 +137,17 @@ export function getAccessibleModules(
   return allModules.filter((m) => canAccess(role, m, userRights));
 }
 
+/**
+ * Returns true only when the signed-in account has access to at least one ERP module.
+ * Newly registered accounts with zero module permissions should not see home KPI totals.
+ */
+export function canViewHomeKpis(
+  role: string | null | undefined,
+  userRights: string[] = []
+): boolean {
+  return getAccessibleModules(role, userRights).length > 0;
+}
+
 export interface ModuleMeta {
   id: ModuleName;
   label: string;

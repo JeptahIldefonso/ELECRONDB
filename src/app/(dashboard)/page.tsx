@@ -1,6 +1,7 @@
 import React from 'react';
 import { getCurrentUser } from '@/app/actions/auth';
 import { getHomeSummary } from '@/lib/data/home';
+import { canViewHomeKpis } from '@/lib/permissions';
 import { HomeMainView } from '@/components/home/HomeMainView';
 import { ProjectTeamCard } from '@/components/home/ProjectTeamCard';
 import { redirect } from 'next/navigation';
@@ -21,10 +22,11 @@ export default async function HomePage({ searchParams }: PageProps) {
     redirect('/login');
   }
 
+  const userRights = user.rights || [];
+  const hasAnyModuleAccess = canViewHomeKpis(user.role, userRights);
   const forceFailure = params?.forceFailure === '1';
   const deniedNotice = params?.denied === '1';
-  const summary = await getHomeSummary(forceFailure);
-  const data = summary.data;
+  const data = hasAnyModuleAccess ? (await getHomeSummary(forceFailure)).data : null;
 
   return (
     <div className="flex flex-col min-[1200px]:grid min-[1200px]:grid-cols-[minmax(0,1fr)_288px] min-[1200px]:gap-x-10 gap-y-8 max-w-[1440px] mx-auto pb-10 font-sans items-start">
@@ -33,7 +35,7 @@ export default async function HomePage({ searchParams }: PageProps) {
         <HomeMainView
           fullName={user.fullName || 'User'}
           userRole={user.role}
-          userRights={user.rights || []}
+          userRights={userRights}
           deniedNotice={deniedNotice}
           kpis={data?.kpis || null}
         />
