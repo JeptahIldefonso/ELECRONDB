@@ -123,14 +123,16 @@ On the `/login` screen, you can sign in directly or register a new staff account
    git push origin main
    ```
 2. In [Vercel](https://vercel.com), click **Add New Project** and import the repository.
-3. Configure the following Environment Variables in the Vercel dashboard:
+3. Configure the required Environment Variables in the Vercel dashboard (see [`.env.example`](.env.example)):
    - `NEXT_PUBLIC_SUPABASE_URL`: Your Supabase Project URL (`https://xxxx.supabase.co`)
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: Your Supabase Anon/Public API Key
-   - `SUPABASE_SERVICE_ROLE_KEY`: Your Supabase Service Role Key (for admin management)
-4. Click **Deploy**. Your system will be live at `https://hope-group4.vercel.app`!
+   - `SUPABASE_SERVICE_ROLE_KEY`: Your Supabase Service Role Key (for server-side admin operations)
+   - `DATABASE_URL`: Your PostgreSQL connection string
+   - `NEXT_PUBLIC_SITE_URL` / `NEXT_PUBLIC_APP_URL`: Deployed site URL (`https://electrondb.vercel.app`)
+   - `AUTH_SECRET`: Secure random secret for session signing
+4. Click **Deploy**. Live deployment: `https://electrondb.vercel.app`
 
 ---
 
-## ⚠️ Limitations
+## ⚠️ Scope Notes
 - Warranty tracking is not included.
-- Reporting and analytics are not included. Sales can be filtered by period, department and sales rep and exported to CSV.

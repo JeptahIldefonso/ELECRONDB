@@ -44,16 +44,33 @@ auth.db*
 hope.work.db
 hope.work.db*
 
-# backups
+# backups and local database working files (hope.db remains tracked)
 backups/
+*.bak
+*.backup
+hope.work.db-*
+auth.db-*
+*.db-wal
+*.db-shm
+*.db-journal
 
 # vercel
 .vercel
 
-# typescript
+# typescript / Next.js generated types
 *.tsbuildinfo
+next-env.d.ts
+
+# test & tooling outputs
+/coverage/
+/test-results/
+/playwright-report/
 
 # scratch and temporary files
+cookies.txt
+*.tmp
+.tmp/
+tmp/
 scratch/
 
 # AI agent configurations
