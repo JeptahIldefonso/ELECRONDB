@@ -5,7 +5,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { formatPHP, formatDate } from '@/lib/utils';
+import { formatUSD, formatDate } from '@/lib/utils';
 import { hasRight } from '@/lib/permissions';
 import type {
   EmployeeDetailPageData,
@@ -268,7 +268,7 @@ export function EmployeeDetailView({
                 {!canViewJobHistory
                   ? 'Restricted'
                   : currentAssignment.salary != null
-                  ? formatPHP(currentAssignment.salary)
+                  ? formatUSD(currentAssignment.salary)
                   : '—'}
               </span>
             </div>
@@ -352,7 +352,7 @@ export function EmployeeDetailView({
                       {rec.deptName}
                     </td>
                     <td className="py-2.5 px-3 font-mono font-medium tabular-nums text-right text-[#17231F]">
-                      {rec.salary != null ? formatPHP(rec.salary) : '—'}
+                      {rec.salary != null ? formatUSD(rec.salary) : '—'}
                     </td>
                     <td className="py-2.5 px-3 text-center">
                       {rec.isCurrent ? (

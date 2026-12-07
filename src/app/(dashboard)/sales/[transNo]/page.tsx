@@ -4,7 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { getCurrentUser } from '@/app/actions/auth';
 import { canAccess } from '@/lib/permissions';
 import { getSaleDetailData } from '@/lib/data/sales';
-import { formatPHP, formatDate } from '@/lib/utils';
+import { formatUSD, formatDate } from '@/lib/utils';
 import { PrintButton } from '@/components/sales/PrintButton';
 import { SaleRecordPaymentTrigger } from '@/components/sales/SaleRecordPaymentTrigger';
 import { BRAND } from '@/lib/brand';
@@ -156,10 +156,10 @@ export default async function SaleDetailPage({ params }: PageProps) {
                       {item.quantity}
                     </td>
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#52615B]">
-                      {formatPHP(item.unitPrice)}
+                      {formatUSD(item.unitPrice)}
                     </td>
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-[#17231F]">
-                      {formatPHP(item.lineAmount)}
+                      {formatUSD(item.lineAmount)}
                     </td>
                   </tr>
                 ))}
@@ -175,16 +175,16 @@ export default async function SaleDetailPage({ params }: PageProps) {
             <div className="w-full sm:w-72 space-y-1.5">
               <div className="flex justify-between text-[#52615B]">
                 <span>Sale Total:</span>
-                <span className="font-mono tabular-nums font-semibold text-[#17231F]">{formatPHP(sale.totalAmount)}</span>
+                <span className="font-mono tabular-nums font-semibold text-[#17231F]">{formatUSD(sale.totalAmount)}</span>
               </div>
               <div className="flex justify-between text-[#52615B]">
                 <span>Total Paid:</span>
-                <span className="font-mono tabular-nums font-semibold text-[#245B48]">{formatPHP(paidAmount)}</span>
+                <span className="font-mono tabular-nums font-semibold text-[#245B48]">{formatUSD(paidAmount)}</span>
               </div>
               <div className="flex justify-between font-bold text-sm text-[#17231F] pt-2 border-t border-[#CCD5CD]">
                 <span>Balance Due:</span>
                 <span className={`font-mono tabular-nums ${remainingBalance > 0.005 ? 'text-amber-700' : 'text-[#245B48]'}`}>
-                  {formatPHP(remainingBalance)}
+                  {formatUSD(remainingBalance)}
                 </span>
               </div>
             </div>
@@ -238,7 +238,7 @@ export default async function SaleDetailPage({ params }: PageProps) {
                         {formatDate(p.payDate)}
                       </td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-[#17231F]">
-                        {formatPHP(p.amount)}
+                        {formatUSD(p.amount)}
                       </td>
                       <td className="py-2.5 px-3 text-center font-mono text-[11px]">
                         <Link

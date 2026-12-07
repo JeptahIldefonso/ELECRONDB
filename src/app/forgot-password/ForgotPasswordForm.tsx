@@ -112,7 +112,7 @@ export function ForgotPasswordForm() {
               <div className="pt-2">
                 <Link
                   href="/login"
-                  className="w-full h-9 bg-[#041a24] hover:bg-[#1c313b] text-white font-medium text-xs rounded-[3px] shadow-2xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className="w-full h-9 bg-[#041a24] hover:bg-[#1c313b] dark:bg-primary-bg dark:hover:bg-[#EFE2C4] dark:active:bg-[#E4D3AE] text-white dark:!text-primary-fg border border-[#041a24] dark:border-[#E6D5B3] font-medium text-xs rounded-[3px] shadow-2xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Return to Sign In</span>
@@ -143,7 +143,7 @@ export function ForgotPasswordForm() {
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="w-full h-9 bg-[#041a24] hover:bg-[#1c313b] active:bg-black text-white font-medium text-xs rounded-[3px] shadow-2xs flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                  className="w-full h-9 bg-[#041a24] hover:bg-[#1c313b] active:bg-black dark:bg-primary-bg dark:hover:bg-[#EFE2C4] dark:active:bg-[#E4D3AE] text-white dark:!text-primary-fg border border-[#041a24] dark:border-[#E6D5B3] font-medium text-xs rounded-[3px] shadow-2xs flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {isPending ? (
                     <>

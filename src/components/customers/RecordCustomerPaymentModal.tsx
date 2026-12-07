@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { recordCustomerPaymentAction } from '@/app/actions/customers';
 import { Button } from '@/components/ui/Button';
-import { formatDate, formatPHP } from '@/lib/utils';
+import { formatDate, formatUSD } from '@/lib/utils';
 import { X, Receipt, AlertCircle, Calendar } from 'lucide-react';
 
 interface RecordCustomerPaymentModalProps {
@@ -93,7 +93,7 @@ export function RecordCustomerPaymentModal({
       parsedAmount > currentSelectedSale.remainingBalance + 0.005
     ) {
       setErrorMsg(
-        `Payment amount cannot exceed remaining balance (${formatPHP(
+        `Payment amount cannot exceed remaining balance (${formatUSD(
           currentSelectedSale.remainingBalance
         )}).`
       );
@@ -203,7 +203,7 @@ export function RecordCustomerPaymentModal({
                 <option key={t.transNo} value={t.transNo}>
                   Transaction #{t.transNo} &mdash; {formatDate(t.salesDate)}
                   {typeof t.remainingBalance === 'number'
-                    ? ` (Bal: ${formatPHP(t.remainingBalance)})`
+                    ? ` (Bal: ${formatUSD(t.remainingBalance)})`
                     : ''}
                 </option>
               ))}
@@ -234,7 +234,7 @@ export function RecordCustomerPaymentModal({
           {/* Amount */}
           <div className="space-y-1">
             <label className="block font-semibold text-[#17231F]">
-              Amount (₱) <span className="text-rose-600">*</span>
+              Amount ($) <span className="text-rose-600">*</span>
             </label>
             <input
               type="number"

@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import {
   ShoppingBag,
   DollarSign,
-  Layers,
   Plus,
   History,
   ShieldCheck,
@@ -37,7 +36,7 @@ const SalesAuditModal = dynamic(
   () => import('./SalesAuditModal').then((m) => m.SalesAuditModal),
   { ssr: false }
 );
-import { formatPHP } from '@/lib/utils';
+import { formatUSD } from '@/lib/utils';
 import type {
   SaleItem,
   SaleDetailLineItem,
@@ -217,18 +216,11 @@ export function SalesMainView({
       {
         id: 'total-revenue',
         title: 'TOTAL REVENUE',
-        value: formatPHP(metrics.totalRevenue),
-        subtext: 'Calculated from lines',
+        value: formatUSD(metrics.totalRevenue),
+        subtext: 'Active orders',
         icon: DollarSign,
         onClick: () => setIsAuditModalOpen(true),
         clickable: true,
-      },
-      {
-        id: 'total-lines',
-        title: 'LINE ITEMS',
-        value: metrics.totalLines,
-        subtext: `${metrics.activeLines} active line items`,
-        icon: Layers,
       },
     ],
     [metrics]
@@ -251,7 +243,7 @@ export function SalesMainView({
           <button
             type="button"
             onClick={() => setIsAuditModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-750 transition-colors shadow-sm cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm cursor-pointer"
           >
             <History className="h-3.5 w-3.5 text-slate-500" />
             <span>Audit Trail</span>
@@ -351,7 +343,7 @@ export function SalesMainView({
                 <button
                   type="button"
                   onClick={() => setIsNewSaleOpen(true)}
-                  className="bg-[#001A2B] hover:bg-[#00263E] text-white shrink-0 text-xs px-3.5 py-1.5 font-medium rounded-md flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
+                  className="bg-[#001A2B] hover:bg-[#00263E] text-white dark:bg-primary-bg dark:hover:bg-[#EFE2C4] dark:active:bg-[#E4D3AE] dark:text-primary-fg border border-transparent dark:border-[#E6D5B3] shrink-0 text-xs px-3.5 py-1.5 font-medium rounded-md flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>New Sale</span>
@@ -412,7 +404,7 @@ export function SalesMainView({
                           </td>
                           <td className="px-2.5 py-3 font-mono font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
                             {/* Deleted sale shows $0.00 as specified in 3.6 */}
-                            {formatPHP(sale.totalAmount)}
+                            {formatUSD(sale.totalAmount)}
                           </td>
 
                           {isAdmin && (
@@ -442,7 +434,7 @@ export function SalesMainView({
                                 <button
                                   type="button"
                                   onClick={() => setDetailsSale(sale)}
-                                  className="px-2.5 py-1 text-xs rounded border border-[#041a24]/20 dark:border-slate-700 bg-[#041a24]/5 dark:bg-slate-800 text-[#041a24] dark:text-slate-200 hover:bg-[#041a24]/10 dark:hover:bg-slate-750 transition-colors shadow-2xs cursor-pointer font-medium"
+                                  className="px-2.5 py-1 text-xs rounded border border-[#041a24]/20 dark:border-slate-700 bg-[#041a24]/5 dark:bg-slate-800 text-[#041a24] dark:text-slate-200 hover:bg-[#041a24]/10 dark:hover:bg-slate-700 transition-colors shadow-2xs cursor-pointer font-medium"
                                 >
                                   Details
                                 </button>
@@ -454,7 +446,7 @@ export function SalesMainView({
                                     <button
                                       type="button"
                                       onClick={() => setEditingSale(sale)}
-                                      className="px-2.5 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors shadow-2xs cursor-pointer"
+                                      className="px-2.5 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors shadow-2xs cursor-pointer"
                                     >
                                       Edit
                                     </button>
@@ -521,7 +513,7 @@ export function SalesMainView({
                     type="button"
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                     disabled={safePage <= 1}
-                    className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40"
+                    className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
@@ -532,7 +524,7 @@ export function SalesMainView({
                     type="button"
                     onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                     disabled={safePage >= totalPages}
-                    className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40"
+                    className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>
@@ -550,18 +542,15 @@ export function SalesMainView({
             cards={statBarCards}
           />
 
-          {/* Next ID Sequence Card (matching Image 2 bottom box) */}
+          {/* Next ID Card */}
           <div className="rounded-[12px] border border-[#041a24]/15 dark:border-slate-800 bg-[#041a24]/5 dark:bg-slate-800/50 p-3 text-xs font-sans">
-            <div className="flex items-center gap-1.5 text-[#041a24] dark:text-slate-200 font-semibold mb-1">
+            <div className="flex items-center gap-1.5 text-[#041a24] dark:text-slate-300 font-medium text-[11px]">
               <Info className="w-3.5 h-3.5" />
-              <span>Next ID Sequence</span>
+              <span>Next Sale ID</span>
             </div>
             <div className="font-mono text-sm font-bold text-[#041a24] dark:text-slate-100 mt-1">
-              Auto-assigned: {metrics.nextSuggestedTransNo}
+              {metrics.nextSuggestedTransNo}
             </div>
-            <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-              Primary key strictly follows the canonical schema pattern (VARCHAR(8)).
-            </p>
           </div>
         </aside>
       </div>
@@ -587,7 +576,7 @@ export function SalesMainView({
                 type="button"
                 onClick={() => setDeletingSale(null)}
                 disabled={isSubmitting}
-                className="px-3 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 hover:bg-slate-100"
+                className="px-3 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
               >
                 Cancel
               </button>
@@ -641,6 +630,9 @@ export function SalesMainView({
         isOpen={isAuditModalOpen}
         onClose={() => setIsAuditModalOpen(false)}
         audits={recentAudits}
+        totalSalesCount={metrics.totalSales}
+        activeSalesCount={metrics.activeSales}
+        totalRevenueFormatted={formatUSD(metrics.totalRevenue)}
       />
     </div>
   );

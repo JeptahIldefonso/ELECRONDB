@@ -89,3 +89,74 @@ export function formatAuditTimestamp(dateInput: string | Date): string {
     hour12: true,
   }).format(d);
 }
+
+const AUDIT_ENTITY_LABELS: Record<string, string> = {
+  SALES: 'Order',
+  SALESDETAIL: 'Line Item',
+  CUSTOMER: 'Customer',
+  PRODUCT: 'Product',
+  PRICEHIST: 'Price',
+  EMPLOYEE: 'Employee',
+  JOB: 'Job',
+  DEPARTMENT: 'Department',
+  JOBHISTORY: 'Job History',
+  PAYMENT: 'Payment',
+  app_users: 'Account',
+};
+
+const AUDIT_HIDDEN_KEYS = new Set([
+  'is_deleted',
+  'isDeleted',
+  'stamp',
+  'created_at',
+  'updated_at',
+]);
+
+/**
+ * Maps database table names to short user-friendly entity labels.
+ */
+export function formatAuditEntityLabel(tableName: string | null | undefined): string {
+  if (!tableName) return 'Record';
+  const trimmed = tableName.trim();
+  return AUDIT_ENTITY_LABELS[trimmed] || AUDIT_ENTITY_LABELS[trimmed.toUpperCase()] || trimmed;
+}
+
+/**
+ * Converts serialized audit JSON payloads into a compact, readable summary line.
+ */
+export function formatAuditSummary(
+  newValues: string | Record<string, unknown> | null | undefined,
+  oldValues?: string | Record<string, unknown> | null | undefined
+): string {
+  const source = newValues || oldValues;
+  if (!source) return '—';
+
+  let parsed: Record<string, unknown> | null = null;
+  if (typeof source === 'string') {
+    const trimmed = source.trim();
+    if (!trimmed) return '—';
+    if (trimmed.startsWith('{')) {
+      try {
+        const candidate = JSON.parse(trimmed);
+        if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) {
+          parsed = candidate as Record<string, unknown>;
+        }
+      } catch {
+        return trimmed.length > 80 ? `${trimmed.slice(0, 77)}...` : trimmed;
+      }
+    } else {
+      return trimmed.length > 80 ? `${trimmed.slice(0, 77)}...` : trimmed;
+    }
+  } else if (typeof source === 'object' && !Array.isArray(source)) {
+    parsed = source;
+  }
+
+  if (!parsed) return '—';
+
+  const parts = Object.entries(parsed)
+    .filter(([key, val]) => !AUDIT_HIDDEN_KEYS.has(key) && val !== null && val !== undefined && val !== '')
+    .slice(0, 3)
+    .map(([key, val]) => `${key}: ${String(val)}`);
+
+  return parts.length > 0 ? parts.join(' · ') : 'Updated record';
+}

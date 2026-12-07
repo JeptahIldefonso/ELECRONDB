@@ -1,6 +1,6 @@
 import { getHopeDb } from '@/lib/hope-db';
 import { createClient } from '@/lib/supabase/server';
-import { formatPHP, formatDate } from '@/lib/utils';
+import { formatUSD, formatDate } from '@/lib/utils';
 import { parseProductDescription } from '@/lib/products';
 
 export interface GlobalSearchResult {
@@ -62,7 +62,7 @@ export async function globalSearch(query: string): Promise<GlobalSearchResult[]>
               type: 'receipt',
               id: r.ORNo,
               title: `Official Receipt #${r.ORNo} — ${custName}`,
-              subtitle: `${formatDate(r.payDate)} • Amount: ${formatPHP(r.amount)}`,
+              subtitle: `${formatDate(r.payDate)} • Amount: ${formatUSD(r.amount)}`,
               url: `/customers?custNo=${custNo}&tab=payments`,
             });
           });
@@ -85,7 +85,7 @@ export async function globalSearch(query: string): Promise<GlobalSearchResult[]>
             type: 'sale',
             id: s.transNo,
             title: `Sale #${s.transNo} — ${s.custName}`,
-            subtitle: `${formatDate(s.salesDate)} • Total: ${formatPHP(s.totalAmount)}`,
+            subtitle: `${formatDate(s.salesDate)} • Total: ${formatUSD(s.totalAmount)}`,
             url: `/sales/${s.transNo}`,
           });
         });
@@ -105,7 +105,7 @@ export async function globalSearch(query: string): Promise<GlobalSearchResult[]>
             type: 'product',
             id: p.prodCode,
             title: `${p.prodCode} — ${parsed.title}`,
-            subtitle: `${p.unit} • Price: ${formatPHP(p.currentPrice || 0)}`,
+            subtitle: `${p.unit} • Price: ${formatUSD(p.currentPrice || 0)}`,
             url: `/products/${p.prodCode}`,
           });
         });
@@ -161,7 +161,7 @@ async function getLocalSearchResults(query: string): Promise<GlobalSearchResult[
         type: 'receipt',
         id: r.ORNo,
         title: `Official Receipt #${r.ORNo} — ${r.custName}`,
-        subtitle: `${formatDate(r.payDate)} • Amount: ${formatPHP(r.amount)}`,
+        subtitle: `${formatDate(r.payDate)} • Amount: ${formatUSD(r.amount)}`,
         url: `/customers?custNo=${r.custNo}&tab=payments`,
       });
     });
@@ -180,7 +180,7 @@ async function getLocalSearchResults(query: string): Promise<GlobalSearchResult[
       type: 'sale',
       id: s.transNo,
       title: `Sale #${s.transNo} — ${s.custName}`,
-      subtitle: `${formatDate(s.salesDate)} • Total: ${formatPHP(s.totalAmount)}`,
+      subtitle: `${formatDate(s.salesDate)} • Total: ${formatUSD(s.totalAmount)}`,
       url: `/sales/${s.transNo}`,
     });
   });
@@ -199,7 +199,7 @@ async function getLocalSearchResults(query: string): Promise<GlobalSearchResult[
       type: 'product',
       id: p.prodCode,
       title: `${p.prodCode} — ${parsed.title}`,
-      subtitle: `${p.unit} • Price: ${formatPHP(p.currentPrice || 0)}`,
+      subtitle: `${p.unit} • Price: ${formatUSD(p.currentPrice || 0)}`,
       url: `/products/${p.prodCode}`,
     });
   });

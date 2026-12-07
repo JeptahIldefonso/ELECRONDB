@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { addJobRecordAction } from '@/app/actions/employees';
-import { formatPHP, formatDate } from '@/lib/utils';
+import { formatUSD, formatDate } from '@/lib/utils';
 import type { DepartmentItem, JobItem } from '@/lib/data/employees';
 import { AlertCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -112,7 +112,7 @@ export function NewJobRecordModal({
             <div>
               <span className="text-[#7A8781]">Current Salary:</span>{' '}
               <span className="font-mono font-medium text-[#17231F]">
-                {currentAssignment.salary != null ? formatPHP(currentAssignment.salary) : '—'}
+                {currentAssignment.salary != null ? formatUSD(currentAssignment.salary) : '—'}
               </span>
             </div>
             <div>
@@ -178,7 +178,7 @@ export function NewJobRecordModal({
             </div>
             <div>
               <label className="block text-xs font-medium text-[#17231F] mb-1">
-                Salary (PHP) <span className="text-red-500">*</span>
+                Salary (USD) <span className="text-red-500">*</span>
               </label>
               <input
                 type="number"

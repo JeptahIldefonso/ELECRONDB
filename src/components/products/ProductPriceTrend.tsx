@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { formatPHP, formatDate } from '@/lib/utils';
+import { formatUSD, formatDate } from '@/lib/utils';
 
 interface PricePoint {
   effDate: string;
@@ -68,7 +68,7 @@ export function ProductPriceTrend({ records, unit }: ProductPriceTrendProps) {
           viewBox={`0 0 ${width} ${height}`}
           className="w-full h-auto text-[#17231F]"
           role="img"
-          aria-label={`Price trend from ${formatPHP(sorted[0].unitPrice)} on ${firstDate} to ${formatPHP(sorted[sorted.length - 1].unitPrice)} on ${lastDate}`}
+          aria-label={`Price trend from ${formatUSD(sorted[0].unitPrice)} on ${firstDate} to ${formatUSD(sorted[sorted.length - 1].unitPrice)} on ${lastDate}`}
         >
           {/* Background grid lines */}
           <line
@@ -104,7 +104,7 @@ export function ProductPriceTrend({ records, unit }: ProductPriceTrendProps) {
             fill="#52615B"
             fontFamily="monospace"
           >
-            {minPrice === maxPrice ? '' : `₱${Math.round(maxPrice)}`}
+            {minPrice === maxPrice ? '' : `$${Math.round(maxPrice)}`}
           </text>
           <text
             x={padLeft - 6}
@@ -114,7 +114,7 @@ export function ProductPriceTrend({ records, unit }: ProductPriceTrendProps) {
             fill="#52615B"
             fontFamily="monospace"
           >
-            ₱${Math.round(minPrice)}
+            {`$${Math.round(minPrice)}`}
           </text>
 
           {/* Step line */}

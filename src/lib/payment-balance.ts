@@ -87,7 +87,7 @@ export function validatePaymentSubmission(
   if (amount > remaining + 0.005) {
     return {
       valid: false,
-      error: `Payment amount exceeds remaining transaction balance (₱${remaining.toFixed(2)}).`,
+      error: `Payment amount exceeds remaining transaction balance ($${remaining.toFixed(2)}).`,
     };
   }
 

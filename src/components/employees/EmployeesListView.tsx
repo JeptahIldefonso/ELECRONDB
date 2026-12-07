@@ -4,7 +4,6 @@ import React, { useState, useMemo, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Users,
-  Briefcase,
   Building2,
   Search,
   Plus,
@@ -15,7 +14,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Loader2,
-  ExternalLink,
   Info,
 } from 'lucide-react';
 import {
@@ -367,63 +365,19 @@ export function EmployeesListView({
   const inactiveEmployeesCount =
     metrics?.inactiveEmployees ?? initialEmployees.filter((e) => e.status === 'Inactive').length;
 
-  const totalJobsCount = metrics?.totalJobs ?? initialJobs.length;
-  const activeJobsCount = metrics?.activeJobs ?? initialJobs.filter((j) => !j.isDeleted).length;
-  const inactiveJobsCount = metrics?.inactiveJobs ?? initialJobs.filter((j) => j.isDeleted).length;
-
-  const totalDeptsCount = metrics?.totalDepartments ?? initialDepartments.length;
-  const activeDeptsCount =
-    metrics?.activeDepartments ?? initialDepartments.filter((d) => !d.isDeleted).length;
-  const inactiveDeptsCount =
-    metrics?.inactiveDepartments ?? initialDepartments.filter((d) => d.isDeleted).length;
-
   const statBarCards: KpiCardItem[] = useMemo(
     () => [
       {
         id: 'total-employees',
-        title: 'TOTAL REGISTERED',
+        title: 'TOTAL EMPLOYEES',
         value: totalEmployeesCount,
         subtext: `${activeEmployeesCount} active · ${inactiveEmployeesCount} inactive`,
         icon: Users,
         onClick: () => setIsAuditModalOpen(true),
         clickable: true,
       },
-      {
-        id: 'total-jobs',
-        title: 'TOTAL JOBS',
-        value: totalJobsCount,
-        subtext: `${activeJobsCount} active · ${inactiveJobsCount} inactive`,
-        icon: Briefcase,
-        onClick: () => {
-          setActiveTab('jobs');
-          setStatusFilter('active');
-        },
-        clickable: true,
-      },
-      {
-        id: 'total-departments',
-        title: 'DEPARTMENTS',
-        value: totalDeptsCount,
-        subtext: `${activeDeptsCount} active · ${inactiveDeptsCount} inactive`,
-        icon: Building2,
-        onClick: () => {
-          setActiveTab('departments');
-          setStatusFilter('active');
-        },
-        clickable: true,
-      },
     ],
-    [
-      totalEmployeesCount,
-      activeEmployeesCount,
-      inactiveEmployeesCount,
-      totalJobsCount,
-      activeJobsCount,
-      inactiveJobsCount,
-      totalDeptsCount,
-      activeDeptsCount,
-      inactiveDeptsCount,
-    ]
+    [totalEmployeesCount, activeEmployeesCount, inactiveEmployeesCount]
   );
 
   return (
@@ -443,7 +397,7 @@ export function EmployeesListView({
           <button
             type="button"
             onClick={() => setIsAuditModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-750 transition-colors shadow-sm cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm cursor-pointer"
           >
             <History className="h-3.5 w-3.5 text-slate-500" />
             <span>Audit Trail</span>
@@ -483,7 +437,7 @@ export function EmployeesListView({
           }}
           className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
             activeTab === 'employees'
-              ? 'bg-[#001A2B] text-white shadow-sm'
+              ? 'bg-[#001A2B] dark:bg-primary-bg text-white dark:text-primary-fg dark:ring-1 dark:ring-[#E6D5B3] shadow-sm'
               : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
           }`}
         >
@@ -498,7 +452,7 @@ export function EmployeesListView({
           }}
           className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
             activeTab === 'jobs'
-              ? 'bg-[#001A2B] text-white shadow-sm'
+              ? 'bg-[#001A2B] dark:bg-primary-bg text-white dark:text-primary-fg dark:ring-1 dark:ring-[#E6D5B3] shadow-sm'
               : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
           }`}
         >
@@ -513,7 +467,7 @@ export function EmployeesListView({
           }}
           className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
             activeTab === 'departments'
-              ? 'bg-[#001A2B] text-white shadow-sm'
+              ? 'bg-[#001A2B] dark:bg-primary-bg text-white dark:text-primary-fg dark:ring-1 dark:ring-[#E6D5B3] shadow-sm'
               : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
           }`}
         >
@@ -632,7 +586,7 @@ export function EmployeesListView({
                 <button
                   type="button"
                   onClick={() => setIsAddEmpOpen(true)}
-                  className="bg-[#001A2B] hover:bg-[#00263E] text-white shrink-0 text-xs px-3.5 py-1.5 font-medium rounded-md flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
+                  className="bg-[#001A2B] hover:bg-[#00263E] text-white dark:bg-primary-bg dark:hover:bg-[#EFE2C4] dark:active:bg-[#E4D3AE] dark:text-primary-fg border border-transparent dark:border-[#E6D5B3] shrink-0 text-xs px-3.5 py-1.5 font-medium rounded-md flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Add Employee</span>
@@ -642,7 +596,7 @@ export function EmployeesListView({
                 <button
                   type="button"
                   onClick={() => setIsAddJobOpen(true)}
-                  className="bg-[#001A2B] hover:bg-[#00263E] text-white shrink-0 text-xs px-3.5 py-1.5 font-medium rounded-md flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
+                  className="bg-[#001A2B] hover:bg-[#00263E] text-white dark:bg-primary-bg dark:hover:bg-[#EFE2C4] dark:active:bg-[#E4D3AE] dark:text-primary-fg border border-transparent dark:border-[#E6D5B3] shrink-0 text-xs px-3.5 py-1.5 font-medium rounded-md flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Add Job</span>
@@ -652,7 +606,7 @@ export function EmployeesListView({
                 <button
                   type="button"
                   onClick={() => setIsAddDeptOpen(true)}
-                  className="bg-[#001A2B] hover:bg-[#00263E] text-white shrink-0 text-xs px-3.5 py-1.5 font-medium rounded-md flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
+                  className="bg-[#001A2B] hover:bg-[#00263E] text-white dark:bg-primary-bg dark:hover:bg-[#EFE2C4] dark:active:bg-[#E4D3AE] dark:text-primary-fg border border-transparent dark:border-[#E6D5B3] shrink-0 text-xs px-3.5 py-1.5 font-medium rounded-md flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Add Department</span>
@@ -749,7 +703,7 @@ export function EmployeesListView({
                                   <button
                                     type="button"
                                     onClick={() => setHistoryEmp(emp)}
-                                    className="px-2 py-1 text-[11px] rounded border border-[#041a24]/20 dark:border-slate-700 bg-[#041a24]/5 dark:bg-slate-800 text-[#041a24] dark:text-slate-200 hover:bg-[#041a24]/10 dark:hover:bg-slate-750 transition-colors shadow-2xs cursor-pointer font-medium"
+                                    className="px-2 py-1 text-[11px] rounded border border-[#041a24]/20 dark:border-slate-700 bg-[#041a24]/5 dark:bg-slate-800 text-[#041a24] dark:text-slate-200 hover:bg-[#041a24]/10 dark:hover:bg-slate-700 transition-colors shadow-2xs cursor-pointer font-medium"
                                   >
                                     History
                                   </button>
@@ -761,7 +715,7 @@ export function EmployeesListView({
                                       <button
                                         type="button"
                                         onClick={() => setEditingEmp(emp)}
-                                        className="px-2 py-1 text-[11px] rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors shadow-2xs cursor-pointer"
+                                        className="px-2 py-1 text-[11px] rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors shadow-2xs cursor-pointer"
                                       >
                                         Edit
                                       </button>
@@ -837,7 +791,7 @@ export function EmployeesListView({
                       type="button"
                       onClick={() => setEmpPage((p) => Math.max(1, p - 1))}
                       disabled={empPage <= 1}
-                      className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40"
+                      className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <ChevronLeft className="h-4 w-4" />
                     </button>
@@ -852,7 +806,7 @@ export function EmployeesListView({
                         )
                       }
                       disabled={empPage >= Math.ceil(filteredEmployees.length / empPageSize)}
-                      className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40"
+                      className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <ChevronRight className="h-4 w-4" />
                     </button>
@@ -931,7 +885,7 @@ export function EmployeesListView({
                                       <button
                                         type="button"
                                         onClick={() => setEditingJob(job)}
-                                        className="px-2.5 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors shadow-2xs cursor-pointer"
+                                        className="px-2.5 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors shadow-2xs cursor-pointer"
                                       >
                                         Edit
                                       </button>
@@ -1006,7 +960,7 @@ export function EmployeesListView({
                       type="button"
                       onClick={() => setJobPage((p) => Math.max(1, p - 1))}
                       disabled={jobPage <= 1}
-                      className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40"
+                      className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <ChevronLeft className="h-4 w-4" />
                     </button>
@@ -1021,7 +975,7 @@ export function EmployeesListView({
                         )
                       }
                       disabled={jobPage >= Math.ceil(filteredJobs.length / jobPageSize)}
-                      className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40"
+                      className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <ChevronRight className="h-4 w-4" />
                     </button>
@@ -1100,7 +1054,7 @@ export function EmployeesListView({
                                       <button
                                         type="button"
                                         onClick={() => setEditingDept(dept)}
-                                        className="px-2.5 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors shadow-2xs cursor-pointer"
+                                        className="px-2.5 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors shadow-2xs cursor-pointer"
                                       >
                                         Edit
                                       </button>
@@ -1175,7 +1129,7 @@ export function EmployeesListView({
                       type="button"
                       onClick={() => setDeptPage((p) => Math.max(1, p - 1))}
                       disabled={deptPage <= 1}
-                      className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40"
+                      className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <ChevronLeft className="h-4 w-4" />
                     </button>
@@ -1190,7 +1144,7 @@ export function EmployeesListView({
                         )
                       }
                       disabled={deptPage >= Math.ceil(filteredDepartments.length / deptPageSize)}
-                      className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40"
+                      className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <ChevronRight className="h-4 w-4" />
                     </button>
@@ -1239,18 +1193,15 @@ export function EmployeesListView({
             </div>
           </div>
 
-          {/* Next ID Sequence Card (matching Image 2 bottom box) */}
+          {/* Next ID Card */}
           <div className="rounded-[12px] border border-[#041a24]/15 dark:border-slate-800 bg-[#041a24]/5 dark:bg-slate-800/50 p-3 text-xs font-sans">
-            <div className="flex items-center gap-1.5 text-[#041a24] dark:text-slate-200 font-semibold mb-1">
+            <div className="flex items-center gap-1.5 text-[#041a24] dark:text-slate-300 font-medium text-[11px]">
               <Info className="w-3.5 h-3.5" />
-              <span>Next ID Sequence</span>
+              <span>Next Employee ID</span>
             </div>
             <div className="font-mono text-sm font-bold text-[#041a24] dark:text-slate-100 mt-1">
-              Auto-assigned: {metrics?.nextSuggestedEmpNo || '00065'}
+              {metrics?.nextSuggestedEmpNo || '00065'}
             </div>
-            <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-              Primary key strictly follows the canonical schema pattern (VARCHAR(5)).
-            </p>
           </div>
         </aside>
       </div>
@@ -1299,7 +1250,7 @@ export function EmployeesListView({
                   setActionError(null);
                 }}
                 disabled={isSubmitting}
-                className="px-3 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 hover:bg-slate-100"
+                className="px-3 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
               >
                 Cancel
               </button>
@@ -1386,6 +1337,8 @@ export function EmployeesListView({
         isOpen={isAuditModalOpen}
         onClose={() => setIsAuditModalOpen(false)}
         audits={recentAudits}
+        totalEmployeesCount={totalEmployeesCount}
+        activeEmployeesCount={activeEmployeesCount}
       />
     </div>
   );

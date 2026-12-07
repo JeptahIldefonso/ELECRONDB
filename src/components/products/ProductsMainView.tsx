@@ -9,7 +9,12 @@ import { PriceHistoryModal } from './PriceHistoryModal';
 import { AddProductModal } from './AddProductModal';
 import { EditProductModal } from './EditProductModal';
 import { deleteProductAction, restoreProductAction } from '@/app/actions/products';
-import { formatPHP } from '@/lib/utils';
+import { formatUSD } from '@/lib/utils';
+import {
+  formatAuditEntityLabel,
+  formatAuditSummary,
+  formatAuditTimestamp,
+} from '@/lib/audit-types';
 import type { ProductItem, PriceRecordItem, ProductsMetrics, ProductAuditLogItem } from '@/lib/data/products';
 import {
   Search,
@@ -23,7 +28,6 @@ import {
   ChevronRight,
   History,
   FileText,
-  DollarSign,
 } from 'lucide-react';
 
 interface ProductsMainViewProps {
@@ -197,7 +201,7 @@ export function ProductsMainView({
           <button
             type="button"
             onClick={() => setIsAuditModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-750 transition-colors shadow-sm cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm cursor-pointer"
           >
             <History className="h-3.5 w-3.5 text-slate-500" />
             <span>Audit Trail</span>
@@ -304,7 +308,7 @@ export function ProductsMainView({
                 <button
                   type="button"
                   onClick={() => setIsAddOpen(true)}
-                  className="bg-[#001A2B] hover:bg-[#00263E] text-white shrink-0 text-xs px-3.5 py-1.5 font-medium rounded-md flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
+                  className="bg-[#001A2B] hover:bg-[#00263E] text-white dark:bg-primary-bg dark:hover:bg-[#EFE2C4] dark:active:bg-[#E4D3AE] dark:text-primary-fg border border-transparent dark:border-[#E6D5B3] shrink-0 text-xs px-3.5 py-1.5 font-medium rounded-md flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Add Product</span>
@@ -370,7 +374,7 @@ export function ProductsMainView({
 
                           {/* CURRENT PRICE (Section 3.4) */}
                           <td className="px-4 py-3 font-mono font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                            {prod.currentPrice != null ? formatPHP(prod.currentPrice) : '—'}
+                            {prod.currentPrice != null ? formatUSD(prod.currentPrice) : '—'}
                           </td>
 
                           {/* STATUS (Figure 3.4) */}
@@ -402,7 +406,7 @@ export function ProductsMainView({
                               <button
                                 type="button"
                                 onClick={() => setPricingProduct(prod)}
-                                className="px-2.5 py-1 text-xs rounded border border-[#041a24]/20 dark:border-slate-700 bg-[#041a24]/5 dark:bg-slate-800 text-[#041a24] dark:text-slate-200 hover:bg-[#041a24]/10 dark:hover:bg-slate-750 transition-colors shadow-2xs cursor-pointer font-medium"
+                                className="px-2.5 py-1 text-xs rounded border border-[#041a24]/20 dark:border-slate-700 bg-[#041a24]/5 dark:bg-slate-800 text-[#041a24] dark:text-slate-200 hover:bg-[#041a24]/10 dark:hover:bg-slate-700 transition-colors shadow-2xs cursor-pointer font-medium"
                               >
                                 Prices
                               </button>
@@ -413,7 +417,7 @@ export function ProductsMainView({
                                     <button
                                       type="button"
                                       onClick={() => setEditingProduct(prod)}
-                                      className="px-2.5 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors shadow-2xs cursor-pointer"
+                                      className="px-2.5 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors shadow-2xs cursor-pointer"
                                     >
                                       Edit
                                     </button>
@@ -480,7 +484,7 @@ export function ProductsMainView({
                     type="button"
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                     disabled={safePage <= 1}
-                    className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-750"
+                    className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-700"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
@@ -491,7 +495,7 @@ export function ProductsMainView({
                     type="button"
                     onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                     disabled={safePage >= totalPages}
-                    className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-750"
+                    className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-700"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>
@@ -568,7 +572,7 @@ export function ProductsMainView({
               <p><span className="text-slate-500">Code:</span> <span className="font-semibold font-mono">{deletingProduct.prodCode}</span></p>
               <p><span className="text-slate-500">Description:</span> <span>{deletingProduct.description}</span></p>
               <p><span className="text-slate-500">Unit:</span> <span>{deletingProduct.unit}</span></p>
-              <p><span className="text-slate-500">Current Price:</span> <span>{deletingProduct.currentPrice != null ? formatPHP(deletingProduct.currentPrice) : '—'}</span></p>
+              <p><span className="text-slate-500">Current Price:</span> <span>{deletingProduct.currentPrice != null ? formatUSD(deletingProduct.currentPrice) : '—'}</span></p>
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
@@ -595,12 +599,12 @@ export function ProductsMainView({
         </Modal>
       )}
 
-      {/* Total Registered Products Audit Modal */}
+      {/* Product Summary & Activity Modal */}
       {isAuditModalOpen && (
         <Modal
           isOpen={isAuditModalOpen}
           onClose={() => setIsAuditModalOpen(false)}
-          title="Total Registered Products Audit"
+          title="Product Summary & Activity"
           maxWidth="3xl"
         >
           <div className="space-y-4 font-sans text-xs">
@@ -608,10 +612,10 @@ export function ProductsMainView({
             <div className="p-4 rounded-lg bg-[#041a24] dark:bg-surface-2 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
               <div>
                 <div className="text-[11px] font-mono uppercase tracking-wider text-slate-300">
-                  Registered Catalog Items
+                  Product Catalog
                 </div>
                 <div className="text-2xl font-bold font-mono text-white mt-0.5">
-                  {metrics.totalProducts} Catalog Products
+                  {metrics.totalProducts} Products
                 </div>
                 <div className="text-[11px] text-slate-300 mt-1 flex items-center gap-2">
                   <span className="text-emerald-400 font-semibold">{metrics.activeCount} Active</span>
@@ -620,17 +624,14 @@ export function ProductsMainView({
                 </div>
               </div>
               <div className="text-left sm:text-right sm:border-l sm:border-white/10 sm:pl-4">
-                <div className="text-[11px] font-mono text-slate-300">Total Price Records</div>
+                <div className="text-[11px] font-mono text-slate-300">Price Entries</div>
                 <div className="text-lg font-bold font-mono text-white mt-0.5">
-                  {metrics.totalPriceRecords} Schedules
-                </div>
-                <div className="text-[10px] text-slate-400 font-mono mt-0.5">
-                  {Object.entries(metrics.unitCounts).map(([u, cnt]) => `${u}: ${cnt}`).join(' · ')}
+                  {metrics.totalPriceRecords} Records
                 </div>
               </div>
             </div>
 
-            {/* Audit View Mode Switcher */}
+            {/* View Mode Switcher */}
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
               <div className="flex items-center gap-2">
                 <button
@@ -643,7 +644,7 @@ export function ProductsMainView({
                   }`}
                 >
                   <FileText className="h-3.5 w-3.5 inline mr-1 text-slate-500" />
-                  Catalog Roster ({initialProducts.length})
+                  Products ({initialProducts.length})
                 </button>
                 <button
                   type="button"
@@ -655,12 +656,9 @@ export function ProductsMainView({
                   }`}
                 >
                   <History className="h-3.5 w-3.5 inline mr-1 text-slate-500" />
-                  System Audit Logs ({recentAudits.length})
+                  Recent Activity ({recentAudits.length})
                 </button>
               </div>
-              <span className="text-[10px] font-mono text-slate-400">
-                Next Suggested: {metrics.nextSuggestedProdCode}
-              </span>
             </div>
 
             {/* Tab 1: Catalog Roster */}
@@ -685,7 +683,7 @@ export function ProductsMainView({
                           <td className="py-2 px-3 font-medium">{p.description}</td>
                           <td className="py-2 px-3 font-mono">{p.unit}</td>
                           <td className="py-2 px-3 font-mono">
-                            {p.currentPrice != null ? formatPHP(p.currentPrice) : '—'}
+                            {p.currentPrice != null ? formatUSD(p.currentPrice) : '—'}
                           </td>
                           <td className="py-2 px-3">
                             {p.isDeleted ? (
@@ -709,19 +707,19 @@ export function ProductsMainView({
               </div>
             )}
 
-            {/* Tab 2: System Audit Logs */}
+            {/* Tab 2: Recent Activity */}
             {auditTab === 'logs' && (
               <div className="border border-slate-200 dark:border-slate-800 rounded-md p-3">
                 {recentAudits.length === 0 ? (
                   <div className="py-8 text-center text-xs text-slate-400">
                     <Clock className="h-6 w-6 mx-auto mb-1 text-slate-300 dark:text-slate-600" />
-                    No recent mutation log entries found in <code>audit_log</code> table for products or pricing.
+                    No recent product or price changes recorded.
                   </div>
                 ) : (
                   <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
                     {recentAudits.map((a) => (
                       <div key={a.auditId} className="py-2.5 flex items-start justify-between gap-3">
-                        <div className="space-y-0.5">
+                        <div className="space-y-0.5 min-w-0">
                           <div className="flex items-center gap-2">
                             <span
                               className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
@@ -737,7 +735,7 @@ export function ProductsMainView({
                               {a.action}
                             </span>
                             <span className="px-1.5 py-0.5 rounded text-[9px] font-mono uppercase bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
-                              {a.tableName}
+                              {formatAuditEntityLabel(a.tableName)}
                             </span>
                             <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
                               {a.recordKey}
@@ -745,13 +743,13 @@ export function ProductsMainView({
                             <span className="text-slate-400 text-[11px]">by {a.actionBy}</span>
                           </div>
                           {a.newValues && (
-                            <p className="text-[10px] text-slate-500 font-mono truncate max-w-lg">
-                              {a.newValues}
+                            <p className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate max-w-lg">
+                              {formatAuditSummary(a.newValues)}
                             </p>
                           )}
                         </div>
                         <span className="text-[11px] font-mono text-slate-400 shrink-0">
-                          {a.actionAt}
+                          {formatAuditTimestamp(a.actionAt) || a.actionAt}
                         </span>
                       </div>
                     ))}
@@ -767,7 +765,7 @@ export function ProductsMainView({
                 size="sm"
                 onClick={() => setIsAuditModalOpen(false)}
               >
-                Close Audit
+                Close
               </Button>
             </div>
           </div>

@@ -4,7 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { getCurrentUser } from '@/app/actions/auth';
 import { canAccess } from '@/lib/permissions';
 import { getReceiptDetail } from '@/lib/data/sales';
-import { formatPHP, formatDate } from '@/lib/utils';
+import { formatUSD, formatDate } from '@/lib/utils';
 import { PrintButton } from '@/components/sales/PrintButton';
 import { BRAND } from '@/lib/brand';
 import { ArrowLeft, Receipt } from 'lucide-react';
@@ -132,7 +132,7 @@ export default async function OfficialReceiptPage({ params }: PageProps) {
               </div>
             </div>
             <div className="text-2xl font-bold font-mono tabular-nums text-[#245B48]">
-              {formatPHP(receipt.amount)}
+              {formatUSD(receipt.amount)}
             </div>
           </div>
 
@@ -140,19 +140,19 @@ export default async function OfficialReceiptPage({ params }: PageProps) {
             <div className="flex justify-between text-[#52615B]">
               <span>Transaction Total ({receipt.transNo})</span>
               <span className="font-mono font-medium text-[#17231F]">
-                {formatPHP(receipt.saleTotal)}
+                {formatUSD(receipt.saleTotal)}
               </span>
             </div>
             <div className="flex justify-between text-[#52615B]">
               <span>Total Paid Across All Receipts</span>
               <span className="font-mono font-medium text-[#245B48]">
-                {formatPHP(receipt.totalPaidOnSale)}
+                {formatUSD(receipt.totalPaidOnSale)}
               </span>
             </div>
             <div className="flex justify-between font-semibold pt-2 border-t border-[#E9EDEA] text-[#17231F]">
               <span>Remaining Transaction Balance</span>
               <span className="font-mono">
-                {formatPHP(receipt.remainingBalance)}
+                {formatUSD(receipt.remainingBalance)}
               </span>
             </div>
           </div>

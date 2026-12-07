@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { Modal } from '@/components/ui/Modal';
-import { formatPHP } from '@/lib/utils';
+import { formatUSD } from '@/lib/utils';
 import type { HomeKPIData } from '@/lib/data/home';
 import { RightSideKpiPanel, type KpiCardItem } from '@/components/ui/RightSideKpiPanel';
 import {
@@ -35,14 +35,14 @@ export function DashboardKpis({ kpis, layout = 'grid' }: DashboardKpisProps) {
     kpis.separatedEmployees ?? Math.max(0, totalEmployeesCount - kpis.activeEmployees);
   const openBalanceDisplay =
     kpis.openBalanceFormatted ||
-    formatPHP(Math.max(0, (kpis.totalSales || 0) - (kpis.totalPayments || 0)));
+    formatUSD(Math.max(0, (kpis.totalSales || 0) - (kpis.totalPayments || 0)));
 
   const cards: KpiCardItem[] = [
     {
       id: 'sales',
       title: 'TOTAL SALES',
       value: hasSales ? kpis.totalSalesFormatted : '—',
-      subtext: hasSales ? `${kpis.totalTransactions} transactions` : 'No data available',
+      subtext: hasSales ? `${kpis.totalTransactions} orders` : 'No data available',
       icon: ShoppingBag,
       onClick: hasSales ? () => setActiveAudit('sales') : undefined,
       clickable: hasSales,
@@ -53,7 +53,7 @@ export function DashboardKpis({ kpis, layout = 'grid' }: DashboardKpisProps) {
       value: hasTransactions ? kpis.totalTransactions.toLocaleString() : '—',
       subtext: hasTransactions
         ? totalCustomersCount > 0
-          ? `Across ${totalCustomersCount} customer accounts`
+          ? `${totalCustomersCount} customer accounts`
           : kpis.transactionsGrowth
         : 'No data available',
       icon: Calculator,
@@ -64,7 +64,7 @@ export function DashboardKpis({ kpis, layout = 'grid' }: DashboardKpisProps) {
       id: 'payments',
       title: 'TOTAL PAYMENTS',
       value: hasPayments ? kpis.totalPaymentsFormatted : '—',
-      subtext: hasPayments ? `${totalReceiptsCount} official receipts` : 'No data available',
+      subtext: hasPayments ? `${totalReceiptsCount} receipts` : 'No data available',
       icon: Receipt,
       onClick: hasPayments ? () => setActiveAudit('payments') : undefined,
       clickable: hasPayments,
@@ -74,7 +74,7 @@ export function DashboardKpis({ kpis, layout = 'grid' }: DashboardKpisProps) {
       title: 'ACTIVE EMPLOYEES',
       value: hasEmployees ? kpis.activeEmployees.toString() : '—',
       subtext: hasEmployees
-        ? `${kpis.activeEmployees} active of ${totalEmployeesCount} staff`
+        ? `${kpis.activeEmployees} active · ${separatedEmployeesCount} inactive`
         : 'No data available',
       icon: Users,
       onClick: hasEmployees ? () => setActiveAudit('employees') : undefined,
@@ -94,35 +94,30 @@ export function DashboardKpis({ kpis, layout = 'grid' }: DashboardKpisProps) {
       <Modal
         isOpen={activeAudit === 'sales'}
         onClose={() => setActiveAudit(null)}
-        title="Total Sales Calculation"
+        title="Total Sales Breakdown"
         maxWidth="3xl"
       >
         <div className="space-y-4 font-sans text-xs">
-          {/* Key Grand Total Banner */}
+          {/* Summary Banner */}
           <div className="p-4 rounded-[4px] bg-[#041a24] dark:bg-surface-2 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="text-[11px] font-mono uppercase tracking-wider text-slate-300">
-                Total Sales Revenue
+                Total Revenue
               </div>
               <div className="text-2xl font-bold font-mono text-white mt-0.5">
                 {kpis.totalSalesFormatted}
               </div>
+              <div className="text-[11px] text-slate-300 mt-1">
+                Sum of active order amounts based on product prices at the time of each sale.
+              </div>
             </div>
-            <div className="text-right sm:border-l sm:border-white/10 sm:pl-4">
-              <div className="text-[11px] font-mono text-slate-300">Total Transactions</div>
-              <div className="text-lg font-bold font-mono text-white">{kpis.totalTransactions} orders</div>
-            </div>
-          </div>
-
-          {/* Mathematical Proof Box */}
-          <div className="p-3 rounded-[4px] border border-black/10 dark:border-border bg-[#F8F9FA] dark:bg-surface-2 space-y-1">
-            <div className="text-[11px] font-mono font-semibold uppercase text-text">Formula Applied:</div>
-            <div className="font-mono text-[11px] text-[#041a24] dark:text-white bg-white dark:bg-surface-1 p-2 rounded border border-black/5 dark:border-border">
-              Total Sales = SUM( SalesDetail.quantity &times; (SELECT unitPrice FROM PriceHist WHERE effDate &le; Sales.salesDate ORDER BY effDate DESC LIMIT 1) )
+            <div className="text-right sm:border-l sm:border-white/10 sm:pl-4 shrink-0">
+              <div className="text-[11px] font-mono text-slate-300">Orders Counted</div>
+              <div className="text-lg font-bold font-mono text-white">{kpis.totalTransactions}</div>
             </div>
           </div>
 
-          {/* 15 Rows Ledger Table */}
+          {/* Sales Proof Ledger Table */}
           <div className="border border-black/10 dark:border-border rounded-[4px] overflow-hidden">
             <div className="max-h-64 overflow-y-auto">
               <table className="w-full text-left text-xs border-collapse">
@@ -172,7 +167,7 @@ export function DashboardKpis({ kpis, layout = 'grid' }: DashboardKpisProps) {
           <div className="flex justify-end pt-2">
             <Link
               href="/sales"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] bg-[#041a24] dark:bg-white text-white dark:text-[#041a24] text-xs font-medium hover:opacity-90 transition-opacity"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] bg-[#041a24] hover:bg-[#1c313b] text-white dark:bg-primary-bg dark:hover:bg-[#EFE2C4] dark:text-primary-fg border border-transparent dark:border-[#E6D5B3] text-xs font-medium transition-colors"
             >
               <span>View All Invoices in Sales Panel</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -247,7 +242,7 @@ export function DashboardKpis({ kpis, layout = 'grid' }: DashboardKpisProps) {
           <div className="flex justify-end pt-2">
             <Link
               href="/customers"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] bg-[#041a24] dark:bg-white text-white dark:text-[#041a24] text-xs font-medium hover:opacity-90 transition-opacity"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] bg-[#041a24] hover:bg-[#1c313b] text-white dark:bg-primary-bg dark:hover:bg-[#EFE2C4] dark:text-primary-fg border border-transparent dark:border-[#E6D5B3] text-xs font-medium transition-colors"
             >
               <span>View Customer Accounts</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -335,7 +330,7 @@ export function DashboardKpis({ kpis, layout = 'grid' }: DashboardKpisProps) {
           <div className="flex justify-end pt-2">
             <Link
               href="/customers"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] bg-[#041a24] dark:bg-white text-white dark:text-[#041a24] text-xs font-medium hover:opacity-90 transition-opacity"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] bg-[#041a24] hover:bg-[#1c313b] text-white dark:bg-primary-bg dark:hover:bg-[#EFE2C4] dark:text-primary-fg border border-transparent dark:border-[#E6D5B3] text-xs font-medium transition-colors"
             >
               <span>View Customer Receivables</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -348,7 +343,7 @@ export function DashboardKpis({ kpis, layout = 'grid' }: DashboardKpisProps) {
       <Modal
         isOpen={activeAudit === 'employees'}
         onClose={() => setActiveAudit(null)}
-        title="Personnel & Headcount Audit"
+        title="Employee Headcount Summary"
         maxWidth="3xl"
       >
         <div className="space-y-4 font-sans text-xs">
@@ -358,7 +353,7 @@ export function DashboardKpis({ kpis, layout = 'grid' }: DashboardKpisProps) {
                 Active Staff
               </div>
               <div className="text-xl font-bold font-mono text-white mt-0.5">
-                {totalEmployeesCount} Total Staff &minus; {separatedEmployeesCount} Separations = {kpis.activeEmployees} Active staff
+                {kpis.activeEmployees} Active &bull; {separatedEmployeesCount} Separated ({totalEmployeesCount} Total)
               </div>
             </div>
           </div>
@@ -389,7 +384,7 @@ export function DashboardKpis({ kpis, layout = 'grid' }: DashboardKpisProps) {
                         <td className="py-2 px-3 text-[#41555f] dark:text-slate-300">{e.jobDesc}</td>
                         <td className="py-2 px-3 text-center">
                           {e.status === 'Active' ? (
-                            <span className="px-1.5 py-0.5 rounded-[2px] text-[10px] font-semibold bg-[#041a24] dark:bg-white text-white dark:text-[#041a24]">
+                            <span className="px-1.5 py-0.5 rounded-[2px] text-[10px] font-semibold bg-[#041a24] dark:bg-primary-bg text-white dark:text-primary-fg border border-transparent dark:border-[#E6D5B3]">
                               Active
                             </span>
                           ) : (
@@ -415,7 +410,7 @@ export function DashboardKpis({ kpis, layout = 'grid' }: DashboardKpisProps) {
           <div className="flex justify-end pt-2">
             <Link
               href="/employees"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] bg-[#041a24] dark:bg-white text-white dark:text-[#041a24] text-xs font-medium hover:opacity-90 transition-opacity"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] bg-[#041a24] hover:bg-[#1c313b] text-white dark:bg-primary-bg dark:hover:bg-[#EFE2C4] dark:text-primary-fg border border-transparent dark:border-[#E6D5B3] text-xs font-medium transition-colors"
             >
               <span>Open Employee Directory</span>
               <ArrowRight className="w-3.5 h-3.5" />

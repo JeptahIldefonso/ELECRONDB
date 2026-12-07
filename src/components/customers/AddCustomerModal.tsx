@@ -227,7 +227,7 @@ export function AddCustomerModal({
               variant="primary"
               size="sm"
               disabled={isSubmitting}
-              className="bg-[#001A2B] hover:bg-[#00263E] text-white transition-colors"
+              className="transition-colors"
             >
               {isSubmitting ? 'Saving...' : isReadOnly() ? 'Add Customer (Read-Only)' : 'Add Customer'}
             </Button>

@@ -1,11 +1,18 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import {
+  formatAuditEntityLabel,
+  formatAuditSummary,
+  formatAuditTimestamp,
+} from '@/lib/audit-types';
 
-describe('Task 3: Home KPI Modals Use Live Metrics Instead of Static Placeholders', () => {
-  it('removes hardcoded demo strings from DashboardKpis.tsx', () => {
+describe('Task 3: Home KPI Modals & Simplified Module Stats / Audits', () => {
+  const root = process.cwd();
+
+  it('removes hardcoded demo strings and raw SQL formula clutter from DashboardKpis.tsx', () => {
     const src = fs.readFileSync(
-      path.resolve(process.cwd(), 'src/components/home/DashboardKpis.tsx'),
+      path.resolve(root, 'src/components/home/DashboardKpis.tsx'),
       'utf-8'
     );
 
@@ -13,5 +20,51 @@ describe('Task 3: Home KPI Modals Use Live Metrics Instead of Static Placeholder
     expect(src).not.toContain('480,480.00');
     expect(src).not.toContain('10 Total Staff');
     expect(src).not.toContain('8 Active');
+    expect(src).not.toContain('Formula Applied:');
+    expect(src).not.toContain('SELECT unitPrice FROM PriceHist');
+  });
+
+  it('removes redundant LINE ITEMS / TOTAL JOBS / DEPARTMENTS stats cards and schema jargon', () => {
+    const salesSrc = fs.readFileSync(
+      path.resolve(root, 'src/components/sales/SalesMainView.tsx'),
+      'utf-8'
+    );
+    const hrSrc = fs.readFileSync(
+      path.resolve(root, 'src/components/employees/EmployeesListView.tsx'),
+      'utf-8'
+    );
+    const salesAuditSrc = fs.readFileSync(
+      path.resolve(root, 'src/components/sales/SalesAuditModal.tsx'),
+      'utf-8'
+    );
+    const hrAuditSrc = fs.readFileSync(
+      path.resolve(root, 'src/components/employees/HumanResourcesAuditModal.tsx'),
+      'utf-8'
+    );
+
+    expect(salesSrc).not.toContain("'total-lines'");
+    expect(salesSrc).not.toContain('VARCHAR(8)');
+    expect(hrSrc).not.toContain("'total-jobs'");
+    expect(hrSrc).not.toContain("'total-departments'");
+    expect(hrSrc).not.toContain('VARCHAR(5)');
+
+    expect(salesAuditSrc).not.toContain('MASTER-DETAIL 3NF LOG');
+    expect(salesAuditSrc).not.toContain('sqlite hope.db audit_log');
+    expect(hrAuditSrc).not.toContain('3NF Security Log');
+    expect(hrAuditSrc).not.toContain('Idempotent mutation history');
+  });
+
+  it('formats audit timestamps, entity labels, and JSON summaries cleanly', () => {
+    expect(formatAuditEntityLabel('SALESDETAIL')).toBe('Line Item');
+    expect(formatAuditEntityLabel('JOBHISTORY')).toBe('Job History');
+    expect(
+      formatAuditSummary(
+        JSON.stringify({ prodCode: 'P001', quantity: 4, is_deleted: 0, stamp: 'ADD' })
+      )
+    ).toBe('prodCode: P001 · quantity: 4');
+
+    const ts = formatAuditTimestamp('Sun Nov 29 2026 21:59:24 GMT+0800 (Philippine Standard Time)');
+    expect(ts).toContain('Nov');
+    expect(ts).not.toContain('Philippine Standard Time');
   });
 });

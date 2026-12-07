@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ElectronDB User Guide</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 13mm 12mm 14mm 12mm;
+      @top-left {
+        content: "ElectronDB User Guide";
+        font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 7.5pt;
+        color: #64748b;
+      }
+      @top-right {
+        content: "Hope, Inc. ERP";
+        font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 7.5pt;
+        color: #64748b;
+      }
+      @bottom-left {
+        content: "Group 4 - Information Management";
+        font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 7.5pt;
+        color: #64748b;
+      }
+      @bottom-right {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 7.5pt;
+        font-weight: 600;
+        color: #041a24;
+      }
+    }
+
+    @page :first {
+      margin: 0;
+      @top-left { content: normal; }
+      @top-right { content: normal; }
+      @bottom-left { content: normal; }
+      @bottom-right { content: normal; }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      color: #0f172a;
+      background: #ffffff;
+      font-size: 8.8pt;
+      line-height: 1.42;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* ── Cover Page ── */
+    .cover {
+      width: 210mm;
+      height: 297mm;
+      background: #f8f7f3;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      page-break-after: always;
+      break-after: page;
+    }
+    .cover-top {
+      background: #041a24;
+      color: #ffffff;
+      padding: 28mm 20mm 22mm 20mm;
+      border-bottom: 6px solid #0284c7;
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .brand-name {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: 20pt;
+      color: #ffffff;
+      line-height: 1;
+    }
+    .brand-sub {
+      font-size: 8pt;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+      margin-top: 4px;
+    }
+    .cover-kicker {
+      font-size: 9pt;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+    .cover h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-weight: 400;
+      font-size: 32pt;
+      line-height: 1.12;
+      margin: 0 0 12px 0;
+      color: #ffffff;
+    }
+    .cover-desc {
+      font-size: 11pt;
+      line-height: 1.5;
+      color: #cbd5e1;
+      max-width: 145mm;
+      margin: 0;
+    }
+    .cover-mid {
+      padding: 14mm 20mm;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .cover-card {
+      background: #ffffff;
+      border: 1px solid #d5dbe1;
+      border-top: 3px solid #041a24;
+      border-radius: 6px;
+      padding: 12px 14px;
+    }
+    .cover-card h3 {
+      margin: 0 0 5px 0;
+      font-size: 9.8pt;
+      color: #041a24;
+    }
+    .cover-card p {
+      margin: 0;
+      font-size: 8.8pt;
+      color: #475569;
+      line-height: 1.45;
+    }
+    .cover-bottom {
+      background: #041a24;
+      color: #cbd5e1;
+      padding: 10mm 20mm;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 8.8pt;
+    }
+    .cover-bottom strong { color: #ffffff; }
+
+    /* ── Content Styling ── */
+    h2 {
+      font-size: 11.8pt;
+      font-weight: 700;
+      color: #041a24;
+      border-bottom: 2px solid #041a24;
+      padding-bottom: 2.5px;
+      margin: 10px 0 6px 0;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    h3 {
+      font-size: 9.6pt;
+      font-weight: 700;
+      color: #041a24;
+      margin: 7px 0 3px 0;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    p { margin: 0 0 5px 0; }
+    ul, ol { margin: 2px 0 6px 0; padding-left: 17px; }
+    li { margin-bottom: 2px; }
+
+    .pb { page-break-before: always; break-before: page; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 4px 0 7px 0;
+      font-size: 8.2pt;
+    }
+    thead { display: table-header-group; }
+    tr { break-inside: avoid; page-break-inside: avoid; }
+    th {
+      background: #041a24;
+      color: #ffffff;
+      font-weight: 600;
+      text-align: left;
+      padding: 4.5px 6px;
+      border: 1px solid #041a24;
+      font-size: 8pt;
+    }
+    td {
+      padding: 4px 6px;
+      border: 1px solid #cbd5e1;
+      vertical-align: top;
+    }
+    tbody tr:nth-child(even) { background: #f8f7f3; }
+
+    .callout {
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid #0284c7;
+      background: #f8f7f3;
+      border-radius: 4px;
+      padding: 6px 9px;
+      margin: 5px 0 7px 0;
+      font-size: 8.3pt;
+      break-inside: avoid;
+    }
+    .callout.warn {
+      background: #fffbeb;
+      border-color: #fde68a;
+      border-left-color: #d97706;
+      color: #78350f;
+    }
+    .callout.tip {
+      background: #f0f9ff;
+      border-color: #bae6fd;
+      border-left-color: #0284c7;
+    }
+    .callout strong { color: #041a24; }
+    .callout.warn strong { color: #78350f; }
+
+    .pill {
+      display: inline-block;
+      font-size: 7.2pt;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 3px;
+      border: 1px solid transparent;
+      text-transform: uppercase;
+    }
+    .p-green { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+    .p-navy  { background: #e2e8f0; color: #041a24; border-color: #cbd5e1; }
+    .p-amber { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin: 5px 0 7px 0;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      margin: 5px 0 7px 0;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .shot {
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      background: #ffffff;
+      overflow: hidden;
+      break-inside: avoid;
+      page-break-inside: avoid;
+      margin: 4px 0 6px 0;
+    }
+    .grid-2 .shot, .grid-3 .shot { margin: 0; }
+    .shot-box {
+      width: 100%;
+      background: #f1f5f9;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .shot-box img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    /* Crisp cropped zoom for centered auth forms */
+    .crop-auth {
+      height: 195px;
+    }
+    .crop-auth img {
+      width: 158%;
+      max-width: none;
+      object-fit: cover;
+      object-position: center 46%;
+    }
+    .crop-short img {
+      max-height: 215px;
+      object-fit: cover;
+      object-position: top center;
+    }
+    .crop-drawer {
+      height: 162px;
+    }
+    .crop-drawer img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: right top;
+    }
+    .cap {
+      padding: 3.5px 7px;
+      font-size: 7.4pt;
+      color: #475569;
+      background: #f8f7f3;
+      border-top: 1px solid #e2e8f0;
+      line-height: 1.3;
+    }
+    .cap strong { color: #041a24; }
+
+    .two-col-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin: 4px 0 6px 0;
+      break-inside: avoid;
+    }
+    .box-card {
+      background: #f8f7f3;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      padding: 6px 8px;
+    }
+    .box-card h4 {
+      margin: 0 0 3px 0;
+      font-size: 8.6pt;
+      color: #041a24;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ════════ PAGE 1: COVER PAGE ════════ -->
+  <section class="cover">
+    <div class="cover-top">
+      <div class="brand-row">
+        <svg width="42" height="42" viewBox="0 0 42 42" xmlns="http://www.w3.org/2000/svg" aria-label="ElectronDB Logo">
+          <rect x="1" y="1" width="40" height="40" rx="8" fill="#0284C7" stroke="#7dd3fc" stroke-width="1.5"/>
+          <text x="21" y="28" text-anchor="middle" fill="#ffffff" font-family="Georgia, serif" font-style="italic" font-size="22" font-weight="bold">E</text>
+        </svg>
+        <div>
+          <div class="brand-name">ElectronDB</div>
+          <div class="brand-sub">Hope, Inc. &bull; Business Operations System</div>
+        </div>
+      </div>
+
+      <div class="cover-kicker">Plain-English Staff &amp; Evaluator Manual</div>
+      <h1>ElectronDB User Guide</h1>
+      <p class="cover-desc">
+        Your everyday guide to signing in, recording sales, collecting customer payments, managing products and staff, printing business reports, and managing user permissions.
+      </p>
+    </div>
+
+    <div class="cover-mid">
+      <div class="cover-card">
+        <h3>Who This Guide Is For</h3>
+        <p>Written for staff members, cashiers, managers, classmates, and instructors. Every page is explained in simple, everyday language with zero programming terms.</p>
+      </div>
+      <div class="cover-card">
+        <h3>Live System Website</h3>
+        <p>Open <strong>https://electrondb.vercel.app/</strong> in any modern web browser on a laptop, desktop, or tablet. Everything saves in one shared company system.</p>
+      </div>
+      <div class="cover-card">
+        <h3>Safe Record Keeping</h3>
+        <p>When you remove an entry, it is moved to an archive instead of being erased permanently. Administrators can review archived items and bring them back anytime.</p>
+      </div>
+      <div class="cover-card">
+        <h3>Built-In Access Protection</h3>
+        <p>Each person only sees the pages and buttons an administrator approves for their account, keeping payroll, customer balances, and activity logs protected.</p>
+      </div>
+    </div>
+
+    <div class="cover-bottom">
+      <div><strong>Group 4 &mdash; Information Management</strong><br/>Hope, Inc. Enterprise Resource Planning</div>
+      <div style="text-align: right;"><strong>December 6, 2026</strong><br/>Live Site: https://electrondb.vercel.app/</div>
+    </div>
+  </section>
+
+  <!-- ════════ PAGE 2: SECTIONS 1 & 2 ════════ -->
+  <h2>1. What Is ElectronDB?</h2>
+  <p>
+    <strong>ElectronDB</strong> is the online business workspace built for <strong>Hope, Inc.</strong> by Group 4 for Information Management. It puts sales orders, customer payments, product prices, employee records, and printed reports in one shared website. Staff members do not need spreadsheets or paper ledgers because every update stays accurate across the whole team. You only see the sections and buttons that your manager turns on for your account.
+  </p>
+
+  <h2>2. Quick Tour of Every Section</h2>
+  <p>After you sign in, use the menu on the left to open the sections available to you.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 20%;">Section</th>
+        <th style="width: 52%;">What It Is For</th>
+        <th style="width: 28%;">Who Can See It</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Home</strong></td>
+        <td>Overview page with live company numbers, shortcut cards, and connection status.</td>
+        <td>Everyone signed in (summary numbers require at least one module permission)</td>
+      </tr>
+      <tr>
+        <td><strong>Sales</strong></td>
+        <td>Create customer orders, add purchased products, print Sales Invoices, and review Official Receipts.</td>
+        <td>Superadmin, Admin, or any User given a Sales permission</td>
+      </tr>
+      <tr>
+        <td><strong>Customer</strong></td>
+        <td>Manage client profiles, check unpaid balances, view receipt history, and record new payments.</td>
+        <td>Superadmin, Admin, or any User given a Customer permission</td>
+      </tr>
+      <tr>
+        <td><strong>Products</strong></td>
+        <td>Browse the item catalog, add new products, and schedule product prices by effective date.</td>
+        <td>Superadmin, Admin, or any User given a Product or Price permission</td>
+      </tr>
+      <tr>
+        <td><strong>Human Resources</strong></td>
+        <td>Manage staff profiles, job titles, departments, promotions, salary changes, and employee separations.</td>
+        <td>Superadmin, Admin, or any User given an HR permission</td>
+      </tr>
+      <tr>
+        <td><strong>Reports</strong></td>
+        <td>Open 7 ready-made business and staff summaries, filter by date or employee, and print or save as PDF.</td>
+        <td>Superadmin, Admin, or any User given at least one Report permission</td>
+      </tr>
+      <tr>
+        <td><strong>User Management</strong></td>
+        <td>Add user accounts, choose who can access each button, link accounts to employees, block users, or send password resets.</td>
+        <td>Superadmin and Admin only (hidden from standard Users)</td>
+      </tr>
+      <tr>
+        <td><strong>Audit Log</strong></td>
+        <td>View the permanent change history showing who added, edited, deleted, or restored records and compare before/after changes.</td>
+        <td>Superadmin only</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="shot">
+    <div class="shot-box crop-short"><img src="screenshots/01_landing.png" alt="Public Welcome Screen" /></div>
+    <div class="cap"><strong>Public Welcome Screen:</strong> Visitors can choose <em>Sign In</em> or <em>Register</em> to enter ElectronDB.</div>
+  </div>
+
+  <!-- ════════ PAGE 3: SECTION 3 (GETTING IN) ════════ -->
+  <div class="pb"></div>
+  <h2>3. Getting In: Sign In, Register &amp; Passwords</h2>
+  <p>Visit <strong>https://electrondb.vercel.app/</strong>. If you are not signed in yet, you will open the Sign In screen.</p>
+
+  <h3>Signing In With an Existing Account</h3>
+  <ol>
+    <li>Stay on the <strong>Sign In</strong> tab and enter your registered <strong>Email or Username</strong>.</li>
+    <li>Type your <strong>Password</strong> (click the eye icon to reveal it while typing).</li>
+    <li>Click <strong>Sign In</strong> to go to the Home screen.</li>
+  </ol>
+
+  <h3>Registering a New Account &amp; Email Verification</h3>
+  <ol>
+    <li>Click the <strong>Register</strong> tab and enter your <strong>First Name</strong>, <strong>Last Name</strong>, <strong>Username</strong>, and <strong>Email</strong>.</li>
+    <li>Choose a password with at least <strong>8 characters</strong>, confirm it, and click <strong>Register</strong>.</li>
+    <li>Open your inbox and click the verification link (or type the verification code into the box on screen). Need another email? Wait <strong>60 seconds</strong> and click <strong>Resend verification email</strong>.</li>
+  </ol>
+
+  <h3>Forgot Password &amp; Changing Your Password</h3>
+  <ul>
+    <li>Click <strong>Forgot password?</strong> on the Sign In screen, enter your email, and click <strong>Send Password Reset Link</strong>. Open the link in your email to type a new password (at least 8 characters).</li>
+    <li>If an administrator gave you a temporary password, signing in takes you straight to the <strong>Change Password</strong> screen before you can open any business data.</li>
+  </ul>
+
+  <div class="callout warn">
+    <strong>Note for New Users:</strong> Self-registered accounts automatically start as a standard <strong>User</strong> with no module access. You can sign in right after verifying your email, but you must ask an Admin or Superadmin to turn on your permissions before company modules or statistics appear.
+  </div>
+
+  <div class="grid-3">
+    <div class="shot">
+      <div class="shot-box crop-auth"><img src="screenshots/02_login.png" alt="Sign In Screen" /></div>
+      <div class="cap"><strong>Sign In Tab:</strong> Enter email or username and password.</div>
+    </div>
+    <div class="shot">
+      <div class="shot-box crop-auth"><img src="screenshots/03_register.png" alt="Register Tab" /></div>
+      <div class="cap"><strong>Register Tab:</strong> Requires 8+ character password and email verification.</div>
+    </div>
+    <div class="shot">
+      <div class="shot-box crop-auth"><img src="screenshots/04_forgot_password.png" alt="Forgot Password Screen" /></div>
+      <div class="cap"><strong>Reset Password:</strong> Sends a secure reset link to your email.</div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 4: SECTION 4 (FINDING YOUR WAY AROUND) ════════ -->
+  <div class="pb"></div>
+  <h2>4. Finding Your Way Around</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 24%;">Screen Area</th>
+        <th style="width: 76%;">How You Use It</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Left Sidebar</strong></td>
+        <td>Lists only the sections your role is allowed to open. On smaller screens, tap the menu button at top left to slide it open. Your name, role label, and the <strong>Sign Out (Lock)</strong> button are at the bottom.</td>
+      </tr>
+      <tr>
+        <td><strong>Top Header Bar</strong></td>
+        <td>Shows the green <strong>ACTIVE</strong> pill with today&rsquo;s Manila date, the <strong>Light / Dark</strong> theme switch, your colored <strong>Role Badge</strong>, and your <strong>Profile Menu</strong> (choose System, Light, or Dark theme, or click Sign Out).</td>
+      </tr>
+      <tr>
+        <td><strong>Database Status Pill</strong></td>
+        <td>Shown next to <em>Overview</em> on Home. Green <strong>Database connected</strong> means all records are online. Click it to inspect table counts or click <strong>Re-check</strong>.</td>
+      </tr>
+      <tr>
+        <td><strong>Home Summary Cards</strong></td>
+        <td>If you have at least one module permission, you see 4 clickable cards: <strong>Total Sales</strong>, <strong>Total Transactions</strong>, <strong>Total Payments</strong>, and <strong>Active Employees</strong>. Click any card to view its full calculation breakdown and open that section.</td>
+      </tr>
+      <tr>
+        <td><strong>Quick Actions &amp; Team</strong></td>
+        <td>Shortcut tiles jump straight to modules (unpermitted tiles look faded with a padlock). The dark card on the right credits the Group 4 project team.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout tip">
+    <strong>Tip &mdash; Why a New Account Shows &ldquo;NEED PERMISSION&rdquo;:</strong> If your account has zero module permissions yet, the 4 live numbers stay hidden and Home shows an amber <strong>NEED PERMISSION FROM SUPERADMIN OR ADMIN</strong> notice instead.
+  </div>
+
+  <div class="grid-2">
+    <div class="shot">
+      <div class="shot-box"><img src="screenshots/05_home_dashboard.png" alt="Home Dashboard" /></div>
+      <div class="cap"><strong>Home Dashboard:</strong> Live cards, Quick Actions shortcuts, sidebar, and Group 4 Team card.</div>
+    </div>
+    <div class="shot">
+      <div class="shot-box"><img src="screenshots/06_home_db_popover.png" alt="Database Status Popover" /></div>
+      <div class="cap"><strong>Database Status Pill:</strong> Click to check live connection speed and record counts.</div>
+    </div>
+    <div class="shot">
+      <div class="shot-box"><img src="screenshots/07_home_kpi_modal.png" alt="Total Sales Card Breakdown" /></div>
+      <div class="cap"><strong>Clickable Summary Card:</strong> Shows the exact list of orders behind the total.</div>
+    </div>
+    <div class="shot">
+      <div class="shot-box"><img src="screenshots/08_home_dark.png" alt="Dark Mode Dashboard" /></div>
+      <div class="cap"><strong>Dark Mode:</strong> Switch comfortably between Light and Dark themes in the top header.</div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 5: SECTION 5 (SALES) ════════ -->
+  <div class="pb"></div>
+  <h2>5. Sales: Orders, Invoices &amp; Official Receipts</h2>
+  <p>Recording a sale takes <strong>two simple steps</strong>: first save the customer and date, then add the products purchased inside Details.</p>
+
+  <ol>
+    <li><strong>Create the Sale:</strong> Click <strong>+ New Sale</strong>. ElectronDB automatically suggests the next transaction number (such as <code>TR000126</code>). Pick the <strong>Sales Date</strong>, <strong>Customer</strong>, and <strong>Employee (Salesperson)</strong>, then click <strong>Save Sale</strong>.</li>
+    <li><strong>Add Purchased Products:</strong> Click <strong>Details</strong> on that sale row, click <strong>+ Add Line</strong>, choose a product and quantity, and save. ElectronDB automatically multiplies quantity by the product&rsquo;s price on that sale date.</li>
+  </ol>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 24%;">Control / View</th>
+        <th style="width: 76%;">What It Does</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Active / Inactive / All</strong></td>
+        <td><em>(Admins only)</em> Switch between active sales, archived sales, or all rows. Standard Users see active sales only.</td>
+      </tr>
+      <tr>
+        <td><strong>Edit / Delete / Restore</strong></td>
+        <td><strong>Edit</strong> changes the date, customer, or salesperson. <strong>Delete</strong> moves the sale to the archive (archived, not lost &mdash; an Admin can <strong>Restore</strong> it anytime from the Inactive tab).</td>
+      </tr>
+      <tr>
+        <td><strong>Sales Stats Bar &amp; Audit</strong></td>
+        <td>Shows total orders, active sales revenue, active item count, and the next Transaction ID. Click <strong>Audit Trail</strong> to view recent sales edits.</td>
+      </tr>
+      <tr>
+        <td><strong>Sales Invoice</strong></td>
+        <td>Click a transaction link to open a clean invoice showing customer billing info, salesperson, itemized products, <strong>Sale Total</strong>, <strong>Total Paid</strong>, <strong>Balance Due</strong>, linked receipts, and <strong>Print / Save PDF</strong>.</td>
+      </tr>
+      <tr>
+        <td><strong>Official Receipt</strong></td>
+        <td>Opens a printable Official Receipt showing the exact payment applied to that sale, customer details, and remaining transaction balance.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="grid-2">
+    <div class="shot">
+      <div class="shot-box"><img src="screenshots/09_sales_list.png" alt="Sales Management List" /></div>
+      <div class="cap"><strong>Sales List:</strong> Search orders, review totals, and see the live Stats Bar on the right.</div>
+    </div>
+    <div class="shot">
+      <div class="shot-box"><img src="screenshots/11_sales_details_modal.png" alt="Sale Details Modal" /></div>
+      <div class="cap"><strong>Sale Details:</strong> Add, edit, or archive line items and check the automatic grand total.</div>
+    </div>
+    <div class="shot">
+      <div class="shot-box"><img src="screenshots/12_sales_invoice.png" alt="Printable Sales Invoice" /></div>
+      <div class="cap"><strong>Printable Sales Invoice:</strong> Ready to print or save as PDF, with balance summary below.</div>
+    </div>
+    <div class="shot">
+      <div class="shot-box"><img src="screenshots/13_official_receipt.png" alt="Printable Official Receipt" /></div>
+      <div class="cap"><strong>Official Receipt:</strong> Links directly back to the Customer Ledger and related Sale.</div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 6: SECTIONS 6 & 7 (CUSTOMERS & PRODUCTS) ════════ -->
+  <div class="pb"></div>
+  <h2>6. Customers &amp; Recording Payments</h2>
+  <p>Keep every client&rsquo;s address, credit terms, and unpaid invoices organized in one directory.</p>
+  <ul>
+    <li><strong>Add Customer:</strong> Click <strong>+ Add Customer</strong>, confirm the suggested ID (e.g., <code>C0084</code>), enter the Customer Name (up to 20 letters), Address (up to 50 letters), and Payment Terms (<strong>Net 30</strong>, <strong>Net 45</strong>, or <strong>Cash on Delivery</strong>).</li>
+    <li><strong>Check Balances &amp; Receipts:</strong> Click <strong>Payments</strong> on any customer row to slide open their payment panel showing <strong>Total Billed</strong>, <strong>Total Paid</strong>, <strong>Balance Due</strong>, and every past Official Receipt.</li>
+    <li><strong>Record a New Payment:</strong> Click <strong>Record Payment</strong> inside the panel, pick an unpaid sale, keep the suggested receipt number, enter an amount greater than <strong>$0</strong> (up to the remaining balance), and choose a date from the sale date up to today.</li>
+  </ul>
+  <div class="callout warn">
+    <strong>Warning:</strong> Official Receipts are permanent once saved and cannot be edited later. Double-check the transaction, date, and amount before saving.
+  </div>
+
+  <div class="grid-3">
+    <div class="shot">
+      <div class="shot-box"><img src="screenshots/14_customers_list.png" alt="Customers List" /></div>
+      <div class="cap"><strong>Customers List:</strong> Search clients, edit profiles, archive, or open Payments.</div>
+    </div>
+    <div class="shot">
+      <div class="shot-box crop-drawer"><img src="screenshots/15_customers_payment_drawer.png" alt="Customer Payment Drawer" /></div>
+      <div class="cap"><strong>Payment Panel:</strong> Shows billed vs paid totals, balance due, and past receipts.</div>
+    </div>
+    <div class="shot">
+      <div class="shot-box"><img src="screenshots/16_customers_record_payment.png" alt="Record Payment Modal" /></div>
+      <div class="cap"><strong>Record Payment:</strong> Automatically suggests the next receipt number and unpaid sales.</div>
+    </div>
+  </div>
+
+  <h2>7. Products &amp; Price History</h2>
+  <p>Manage the hardware items Hope, Inc. sells and update prices cleanly without changing old customer invoices.</p>
+  <ul>
+    <li><strong>Add Product:</strong> Click <strong>+ Add Product</strong>, type a Product Code (up to 6 letters/numbers), Description (up to 30 letters), Unit (<code>pc</code>, <code>ea</code>, <code>mtr</code>, <code>pkg</code>, or <code>ltr</code>), and an optional starting price and date.</li>
+    <li><strong>Update Prices Over Time:</strong> Click <strong>Prices</strong> on any product row, then click <strong>+ Add Price</strong> and enter a new Effective Date and Unit Price. Entering a price on a date that already has one updates that date&rsquo;s price cleanly.</li>
+    <li><strong>Historical Price Protection:</strong> Old sales keep the exact price active on their original sale date. Updating a product&rsquo;s price today only affects future orders.</li>
+  </ul>
+
+  <div class="grid-2">
+    <div class="shot">
+      <div class="shot-box"><img src="screenshots/17_products_list.png" alt="Product Management List" /></div>
+      <div class="cap"><strong>Products Catalog:</strong> Displays product codes, units, current prices, and archived status.</div>
+    </div>
+    <div class="shot">
+      <div class="shot-box"><img src="screenshots/18_products_price_history.png" alt="Price History Modal" /></div>
+      <div class="cap"><strong>Price History:</strong> View past and current prices by effective date, or add a new price schedule.</div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 7: SECTIONS 8 & 9 (HR & REPORTS) ════════ -->
+  <div class="pb"></div>
+  <h2>8. Human Resources: Staff, Jobs &amp; Departments</h2>
+  <p>Use the three tabs at the top of <strong>Human Resources</strong> to manage employees, job titles, departments, and promotions.</p>
+  <ul>
+    <li><strong>Employees Tab:</strong> Click <strong>+ Add Employee</strong> to create a staff profile together with their starting job, department, and monthly salary. Employees must be at least 18 years old on their hire date.</li>
+    <li><strong>Jobs &amp; Departments Tabs:</strong> Switch tabs to add or rename company positions and departments. Deleting hides unused items safely in the archive so Admins can restore them later.</li>
+    <li><strong>Job History &amp; Employee Profile:</strong> Click <strong>History</strong> on an employee row to record promotions, transfers, or salary raises (one active job change per effective date). Clicking an employee opens their full dossier showing length of service, current assignment, timeline, and a <strong>Separate employee</strong> button for staff who have left.</li>
+  </ul>
+
+  <div class="grid-2">
+    <div class="shot">
+      <div class="shot-box"><img src="screenshots/19_hr_employees.png" alt="Human Resources Employees Tab" /></div>
+      <div class="cap"><strong>HR Directory:</strong> Manage Employees, Jobs, and Departments tabs plus department staffing counts.</div>
+    </div>
+    <div class="shot">
+      <div class="shot-box"><img src="screenshots/23_hr_employee_profile.png" alt="Employee Profile Page" /></div>
+      <div class="cap"><strong>Employee Profile:</strong> Shows tenure, current role and salary, full timeline, and separation control.</div>
+    </div>
+  </div>
+
+  <h2>9. Business Reports &amp; Saving as PDF</h2>
+  <p>The <strong>Reports</strong> page gives managers 7 ready-to-print summaries. Only report tabs enabled for your account can be opened; others display a padlock.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 28%;">Report Tab</th>
+        <th style="width: 28%;">Filters</th>
+        <th style="width: 44%;">What You Get</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>1. Top Customers</strong></td><td>From / To dates, Top N</td><td>Highest-spending clients ranked by total sales</td></tr>
+      <tr><td><strong>2. Product Master List</strong></td><td>None</td><td>Active products list with units and current price</td></tr>
+      <tr><td><strong>3. Top Products</strong></td><td>From / To dates, Top N</td><td>Best-selling products by quantity sold and revenue</td></tr>
+      <tr><td><strong>4. Active Employees</strong></td><td>None</td><td>Currently employed staff without a separation date</td></tr>
+      <tr><td><strong>5. All Employees</strong></td><td>None</td><td>Complete staff directory including separated staff</td></tr>
+      <tr><td><strong>6. Employee Job History</strong></td><td>Employee selector</td><td>Full timeline of one staff member&rsquo;s jobs and salaries</td></tr>
+      <tr><td><strong>7. Top Sales</strong></td><td>From / To dates, Top N</td><td>Largest individual sales transactions ranked</td></tr>
+    </tbody>
+  </table>
+
+  <div class="two-col-list">
+    <div>
+      <div class="callout tip" style="margin-top:0;">
+        <strong>How to Print or Save PDF:</strong> Set your filters, then click <strong>Print</strong> or <strong>Save as PDF</strong> at top right. Side menus hide automatically so your printout looks crisp.
+      </div>
+      <div class="callout" style="margin-bottom:0;">
+        <strong>Currency Note:</strong> All amounts across Home, Sales, Customers, Products, HR, and Reports use <strong>US Dollars ($)</strong> matching Hope, Inc.&rsquo;s official reference dataset.
+      </div>
+    </div>
+    <div class="shot">
+      <div class="shot-box"><img src="screenshots/24_reports.png" alt="Reports Page" /></div>
+      <div class="cap"><strong>Reports Screen:</strong> 7 permission-gated tabs with date filters and one-click PDF export.</div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 8: SECTION 10 (USERS, ROLES & AUDIT) ════════ -->
+  <div class="pb"></div>
+  <h2>10. Users, Roles &amp; Activity Log</h2>
+  <p>Administrators control who can enter ElectronDB and which actions they can perform.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 18%;">Role</th>
+        <th style="width: 82%;">What That Person Can Do</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="pill p-green">User</span></td>
+        <td>Opens Home and only the module pages and buttons ticked for them under <strong>Rights</strong>. Cannot manage other users or open the Audit Log.</td>
+      </tr>
+      <tr>
+        <td><span class="pill p-navy">Admin</span></td>
+        <td>Uses all 6 business sections (including viewing and restoring archived items) and manages standard <strong>User</strong> accounts. Cannot edit Superadmins or view the Audit Log.</td>
+      </tr>
+      <tr>
+        <td><span class="pill p-amber">Superadmin</span></td>
+        <td>Full system authority: creates and updates User and Admin accounts, assigns roles, links accounts to employee records, and inspects the <strong>Audit Log</strong>.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Managing Accounts in User Management</h3>
+  <ul>
+    <li><strong>+ Add User:</strong> Creates a verified login immediately (Superadmins may create Users or Admins; Admins may create Users only).</li>
+    <li><strong>Rights:</strong> Opens <strong>36 permission checkboxes</strong> grouped into 5 sections (Customer, Product, Human Resources, Sales, Reports). Use <strong>All</strong> or <strong>None</strong> to turn whole sections on or off quickly.</li>
+    <li><strong>Edit:</strong> Update a user&rsquo;s name, email, role (Superadmin only), or link their login to one Hope, Inc. employee profile.</li>
+    <li><strong>Block / Unblock:</strong> Immediately locks a blocked user out and returns them to the Sign In screen.</li>
+    <li><strong>Reset Password:</strong> Sends a password recovery link straight to the user&rsquo;s registered email.</li>
+  </ul>
+
+  <h3>System Audit Log (Superadmin Only)</h3>
+  <p>
+    Every addition, edit, archive delete, restore, permission change, and block event is saved permanently in the <strong>Audit Log</strong>. Superadmins can filter by date, section, action, person, or record ID, and click <strong>Changes</strong> to view a before-and-after comparison.
+  </p>
+
+  <div class="grid-2">
+    <div class="shot">
+      <div class="shot-box"><img src="screenshots/25_users_list.png" alt="User Management List" /></div>
+      <div class="cap"><strong>User Management:</strong> Shows roles, employee links, active/blocked status, and management buttons.</div>
+    </div>
+    <div class="shot">
+      <div class="shot-box"><img src="screenshots/26_users_rights_modal.png" alt="User Rights Modal" /></div>
+      <div class="cap"><strong>Rights Checkboxes:</strong> Enable exact permissions per module or click <em>All / None</em>.</div>
+    </div>
+    <div class="shot">
+      <div class="shot-box"><img src="screenshots/27_audit_log.png" alt="System Audit Log" /></div>
+      <div class="cap"><strong>System Audit Log:</strong> Filter permanent activity records by date, table, action, or actor.</div>
+    </div>
+    <div class="shot">
+      <div class="shot-box"><img src="screenshots/28_audit_diff.png" alt="Audit Before and After Comparison" /></div>
+      <div class="cap"><strong>Changes Window:</strong> Side-by-side comparison showing exact before-and-after values.</div>
+    </div>
+  </div>
+
+  <!-- ════════ PAGE 9: SECTIONS 11 & 12 (FAQ & GLOSSARY) ════════ -->
+  <div class="pb"></div>
+  <h2>11. Simple FAQ &amp; Quick Fixes</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 34%;">Problem or Message</th>
+        <th style="width: 66%;">Why It Happens &amp; How to Fix It</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>&ldquo;Your account has been blocked by an administrator.&rdquo;</strong></td>
+        <td>An administrator temporarily turned off your access. Contact an Admin or Superadmin and ask them to click <strong>Unblock</strong> on your row in User Management.</td>
+      </tr>
+      <tr>
+        <td><strong>&ldquo;You don&rsquo;t have access to that module.&rdquo;</strong> or <strong>&ldquo;NEED PERMISSION&rdquo;</strong></td>
+        <td>Your account does not have permission for that section yet (all newly registered accounts start with zero permissions). Ask an Admin to turn on your checkboxes under <strong>Rights</strong>.</td>
+      </tr>
+      <tr>
+        <td><strong>&ldquo;Data not connected&rdquo;</strong> status pill on Home</td>
+        <td>The browser could not reach the company database just yet. Click the status pill, press <strong>Re-check</strong>, or refresh your browser tab. If it continues, notify your team administrator.</td>
+      </tr>
+      <tr>
+        <td><strong>Payment date error</strong> when recording payment</td>
+        <td>Payments cannot be dated before the original Sale date or set to a future date. Choose a date from the Sale date through today.</td>
+      </tr>
+      <tr>
+        <td><strong>Payment amount error</strong> when recording payment</td>
+        <td>The amount must be greater than $0 and cannot be higher than the sale&rsquo;s remaining unpaid balance. Check the <em>Balance due</em> shown in the payment panel first.</td>
+      </tr>
+      <tr>
+        <td><strong>Email link or code fails</strong> during Sign Up</td>
+        <td>Verification links and codes expire after a short time. Click <strong>Resend verification email</strong> (available every 60 seconds) and use the newest email sent to you.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>12. Mini Glossary (Plain-Language Terms)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 24%;">Term</th>
+        <th style="width: 76%;">Simple Meaning</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>ERP System</strong></td><td>One shared business application that connects sales, customers, inventory, staff, and reports.</td></tr>
+      <tr><td><strong>Role</strong></td><td>Your overall access level in ElectronDB: <strong>User</strong>, <strong>Admin</strong>, or <strong>Superadmin</strong>.</td></tr>
+      <tr><td><strong>Rights</strong></td><td>Individual checkboxes that let a standard User open specific sections or buttons.</td></tr>
+      <tr><td><strong>Transaction</strong></td><td>A single customer sales order identified by a unique number such as <code>TR000124</code>.</td></tr>
+      <tr><td><strong>Line Item</strong></td><td>One product and quantity included inside a sales order.</td></tr>
+      <tr><td><strong>Sales Invoice</strong></td><td>A printable bill listing every item in a sale, total amount, payments received, and balance due.</td></tr>
+      <tr><td><strong>Official Receipt (OR)</strong></td><td>A permanent numbered proof of payment from a customer applied to a specific sale.</td></tr>
+      <tr><td><strong>Balance Due</strong></td><td>The remaining unpaid amount left on a sale after subtracting all Official Receipts.</td></tr>
+      <tr><td><strong>Payment Terms</strong></td><td>Agreed payment timing for a client: <strong>COD</strong> (Cash on Delivery), <strong>Net 30</strong> (30 days), or <strong>Net 45</strong> (45 days).</td></tr>
+      <tr><td><strong>Effective Date</strong></td><td>The calendar date when a product price change or employee job promotion takes effect.</td></tr>
+      <tr><td><strong>Delete / Archive</strong></td><td>Safely hides a cancelled or old item from active lists without erasing history; an Admin can <strong>Restore</strong> it anytime.</td></tr>
+      <tr><td><strong>Separated Employee</strong></td><td>A staff member who has left the company and has a recorded separation date.</td></tr>
+      <tr><td><strong>Audit Log</strong></td><td>A permanent history book showing who created, edited, archived, or restored any record and when.</td></tr>
+    </tbody>
+  </table>
+
+</body>
+</html>

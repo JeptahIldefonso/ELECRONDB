@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { formatPHP, formatDate } from '@/lib/utils';
+import { formatUSD, formatDate } from '@/lib/utils';
 import { splitDescription, getFamilyLabel, formatPriceChange } from '@/lib/products';
 import { ProductPriceTrend } from './ProductPriceTrend';
 import { Button } from '@/components/ui/Button';
@@ -171,7 +171,7 @@ export function ProductDetailPanel({
             <span className="text-[11px] text-[#52615B] dark:text-text-muted">Unit price:</span>
             <span className="text-base font-bold tabular-nums text-[#17231F] dark:text-text">
               {product.currentUnitPrice !== null
-                ? `${formatPHP(product.currentUnitPrice)} / ${product.unit}`
+                ? `${formatUSD(product.currentUnitPrice)} / ${product.unit}`
                 : 'No price record'}
             </span>
           </div>
@@ -184,7 +184,7 @@ export function ProductDetailPanel({
           <div className="flex items-center justify-between text-xs">
             <span className="text-[11px] text-[#52615B] dark:text-text-muted">Previous price:</span>
             <span className="text-[#17231F] dark:text-text tabular-nums">
-              {product.previousPrice !== null ? formatPHP(product.previousPrice) : '-'}
+              {product.previousPrice !== null ? formatUSD(product.previousPrice) : '-'}
             </span>
           </div>
           <div className="flex items-center justify-between text-xs pt-1 border-t border-[#E9EDEA] dark:border-border">
@@ -215,7 +215,7 @@ export function ProductDetailPanel({
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-[#52615B] dark:text-text-muted">Sales revenue:</span>
             <span className="font-semibold text-[#17231F] dark:text-text tabular-nums">
-              {formatPHP(product.salesRevenue)}
+              {formatUSD(product.salesRevenue)}
             </span>
           </div>
           <div className="flex items-center justify-between">
@@ -280,7 +280,7 @@ export function ProductDetailPanel({
                         </span>
                       </td>
                       <td className="py-2 tabular-nums text-[#17231F] dark:text-text whitespace-nowrap">
-                        <div className="font-semibold">{formatPHP(row.unitPrice)}</div>
+                        <div className="font-semibold">{formatUSD(row.unitPrice)}</div>
                         <div className="text-[10px] text-[#52615B] dark:text-text-muted">{change.label}</div>
                       </td>
                       <td className="py-2 whitespace-nowrap">

@@ -19,6 +19,7 @@ import type {
   CustomerAuditLogItem,
   CustomerDetailData,
 } from '@/lib/data/customers';
+import { formatAuditSummary, formatAuditTimestamp } from '@/lib/audit-types';
 import {
   Search,
   UserPlus,
@@ -233,7 +234,7 @@ export function CustomersMainView({
           <button
             type="button"
             onClick={() => setIsAuditModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-750 transition-colors shadow-sm cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm cursor-pointer"
           >
             <History className="h-3.5 w-3.5 text-slate-500" />
             <span>Audit Trail</span>
@@ -338,7 +339,7 @@ export function CustomersMainView({
                 <button
                   type="button"
                   onClick={() => setIsAddOpen(true)}
-                  className="bg-[#001A2B] hover:bg-[#00263E] text-white shrink-0 text-xs px-3.5 py-1.5 font-medium rounded-md flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
+                  className="bg-[#001A2B] hover:bg-[#00263E] text-white dark:bg-primary-bg dark:hover:bg-[#EFE2C4] dark:active:bg-[#E4D3AE] dark:text-primary-fg border border-transparent dark:border-[#E6D5B3] shrink-0 text-xs px-3.5 py-1.5 font-medium rounded-md flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
                 >
                   <UserPlus className="h-3.5 w-3.5" />
                   <span>Add Customer</span>
@@ -449,7 +450,7 @@ export function CustomersMainView({
                                     <button
                                       type="button"
                                       onClick={() => setEditingCustomer(cust)}
-                                      className="px-2 py-1 text-[11px] rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors shadow-2xs cursor-pointer"
+                                      className="px-2 py-1 text-[11px] rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors shadow-2xs cursor-pointer"
                                     >
                                       Edit
                                     </button>
@@ -516,7 +517,7 @@ export function CustomersMainView({
                     type="button"
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                     disabled={safePage <= 1}
-                    className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-750"
+                    className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-700"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
@@ -527,7 +528,7 @@ export function CustomersMainView({
                     type="button"
                     onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                     disabled={safePage >= totalPages}
-                    className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-750"
+                    className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-700"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>
@@ -640,12 +641,12 @@ export function CustomersMainView({
         </Modal>
       )}
 
-      {/* Customer Audit Trail & Total Registered Audit Modal */}
+      {/* Customer Stats & Activity Modal */}
       {isAuditModalOpen && (
         <Modal
           isOpen={isAuditModalOpen}
           onClose={() => setIsAuditModalOpen(false)}
-          title="Total Registered Customers Audit"
+          title="Customer Summary & Activity"
           maxWidth="3xl"
         >
           <div className="space-y-4 font-sans text-xs">
@@ -653,10 +654,10 @@ export function CustomersMainView({
             <div className="p-4 rounded-lg bg-[#041a24] dark:bg-surface-2 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
               <div>
                 <div className="text-[11px] font-mono uppercase tracking-wider text-slate-300">
-                  Registered Commercial Accounts
+                  Registered Customers
                 </div>
                 <div className="text-2xl font-bold font-mono text-white mt-0.5">
-                  {metrics.totalCustomers} Commercial Clients
+                  {metrics.totalCustomers} Customers
                 </div>
                 <div className="text-[11px] text-slate-300 mt-1 flex items-center gap-2">
                   <span className="text-emerald-400 font-semibold">{metrics.activeCount} Active</span>
@@ -665,7 +666,7 @@ export function CustomersMainView({
                 </div>
               </div>
               <div className="text-left sm:text-right sm:border-l sm:border-white/10 sm:pl-4">
-                <div className="text-[11px] font-mono text-slate-300">Credit Terms Breakdown</div>
+                <div className="text-[11px] font-mono text-slate-300">Payment Terms</div>
                 <div className="text-xs font-mono text-white mt-1 space-y-0.5">
                   <div>Net 30: <span className="font-bold">{metrics.termCounts['30D'] || 0}</span></div>
                   <div>Net 45: <span className="font-bold">{metrics.termCounts['45D'] || 0}</span></div>
@@ -674,7 +675,7 @@ export function CustomersMainView({
               </div>
             </div>
 
-            {/* Audit View Mode Switcher */}
+            {/* View Mode Switcher */}
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
               <div className="flex items-center gap-2">
                 <button
@@ -687,7 +688,7 @@ export function CustomersMainView({
                   }`}
                 >
                   <FileText className="h-3.5 w-3.5 inline mr-1 text-slate-500" />
-                  Directory Roster ({initialCustomers.length})
+                  Customers ({initialCustomers.length})
                 </button>
                 <button
                   type="button"
@@ -699,12 +700,9 @@ export function CustomersMainView({
                   }`}
                 >
                   <History className="h-3.5 w-3.5 inline mr-1 text-slate-500" />
-                  System Audit Logs ({recentAudits.length})
+                  Recent Activity ({recentAudits.length})
                 </button>
               </div>
-              <span className="text-[10px] font-mono text-slate-400">
-                Next ID: {metrics.nextSuggestedCustNo}
-              </span>
             </div>
 
             {/* Tab 1: Directory Roster */}
@@ -751,19 +749,19 @@ export function CustomersMainView({
               </div>
             )}
 
-            {/* Tab 2: System Audit Logs */}
+            {/* Tab 2: Recent Activity */}
             {auditTab === 'logs' && (
               <div className="border border-slate-200 dark:border-slate-800 rounded-md p-3">
                 {recentAudits.length === 0 ? (
                   <div className="py-8 text-center text-xs text-slate-400">
                     <Clock className="h-6 w-6 mx-auto mb-1 text-slate-300 dark:text-slate-600" />
-                    No recent mutation log entries found in <code>audit_log</code> table.
+                    No recent customer changes recorded.
                   </div>
                 ) : (
                   <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
                     {recentAudits.map((a) => (
                       <div key={a.auditId} className="py-2.5 flex items-start justify-between gap-3">
-                        <div className="space-y-0.5">
+                        <div className="space-y-0.5 min-w-0">
                           <div className="flex items-center gap-2">
                             <span
                               className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
@@ -784,13 +782,13 @@ export function CustomersMainView({
                             <span className="text-slate-400 text-[11px]">by {a.actionBy}</span>
                           </div>
                           {a.newValues && (
-                            <p className="text-[10px] text-slate-500 font-mono truncate max-w-lg">
-                              {a.newValues}
+                            <p className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate max-w-lg">
+                              {formatAuditSummary(a.newValues)}
                             </p>
                           )}
                         </div>
                         <span className="text-[11px] font-mono text-slate-400 shrink-0">
-                          {a.actionAt}
+                          {formatAuditTimestamp(a.actionAt) || a.actionAt}
                         </span>
                       </div>
                     ))}
@@ -806,7 +804,7 @@ export function CustomersMainView({
                 size="sm"
                 onClick={() => setIsAuditModalOpen(false)}
               >
-                Close Audit
+                Close
               </Button>
             </div>
           </div>

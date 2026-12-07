@@ -118,7 +118,7 @@ export function splitDescription(rawDescription: string): { title: string; detai
 
 /**
  * Computes price change label and numeric details between current and previous price.
- * Format: "Up ₱500.00 (6.0%)", "Down ₱500.00 (5.6%)", or "First price".
+ * Format: "Up $500.00 (6.0%)", "Down $500.00 (5.6%)", or "First price".
  */
 export function formatPriceChange(
   currentPrice: number | null,
@@ -141,9 +141,9 @@ export function formatPriceChange(
   }
 
   const percent = (Math.abs(diff) / previousPrice) * 100;
-  const formattedDiff = new Intl.NumberFormat('en-PH', {
+  const formattedDiff = new Intl.NumberFormat('en-US', {
     style: 'currency',
-    currency: 'PHP',
+    currency: 'USD',
     minimumFractionDigits: 2,
   }).format(Math.abs(diff));
 

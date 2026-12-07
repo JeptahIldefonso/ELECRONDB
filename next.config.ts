@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     cpus: 1,
+    optimizePackageImports: ['lucide-react'],
   },
   eslint: {
     ignoreDuringBuilds: true,

@@ -15,10 +15,10 @@ export const BRAND = {
   homeIntro: 'ElectronDB G4 HopeERD keeps our sales, customers, products and employees in one unified database.',
   domain: 'hope-group4.vercel.app',
   currency: {
-    symbol: '₱',
-    code: 'PHP',
+    symbol: '$',
+    code: 'USD',
   },
-  locale: 'en-PH',
+  locale: 'en-US',
   timezone: 'Asia/Manila',
   footerText: '© 2026 ElectronDB G4 HopeERD · Information Management Monitoring System. All rights reserved.',
 } as const;

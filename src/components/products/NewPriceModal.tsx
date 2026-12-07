@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { addNewPriceAction } from '@/app/actions/products';
-import { formatPHP } from '@/lib/utils';
+import { formatUSD } from '@/lib/utils';
 import { formatPriceChange } from '@/lib/products';
 import { isReadOnly } from '@/lib/is-readonly';
 import { AlertCircle, AlertTriangle } from 'lucide-react';
@@ -114,7 +114,7 @@ export function NewPriceModal({
           </div>
           <div className="flex items-baseline justify-between">
             <span className="text-base font-bold tabular-nums text-[#17231F] font-mono">
-              {currentPrice !== null ? `${formatPHP(currentPrice)} / ${unit}` : 'No price record'}
+              {currentPrice !== null ? `${formatUSD(currentPrice)} / ${unit}` : 'No price record'}
             </span>
             {latestEffDate && (
               <span className="text-[11px] text-[#52615B]">
@@ -130,7 +130,7 @@ export function NewPriceModal({
         {/* New Unit Price */}
         <div>
           <label className="block text-xs font-semibold text-[#17231F] mb-1">
-            New unit price (₱ / {unit})
+            New unit price ($ / {unit})
           </label>
           <input
             type="number"

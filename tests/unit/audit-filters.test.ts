@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   validateAuditFilters,
   formatAuditTimestamp,
@@ -89,5 +91,16 @@ describe('Audit Timestamp Formatting (formatAuditTimestamp)', () => {
 
   it('handles invalid dates gracefully', () => {
     expect(formatAuditTimestamp('invalid-date')).toBe('');
+  });
+
+  it('keeps AuditView UI simplified without Actor or Record Key filter/column clutter', () => {
+    const auditViewSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/audit/AuditView.tsx'),
+      'utf-8'
+    );
+    expect(auditViewSrc).not.toContain('Record Key');
+    expect(auditViewSrc).not.toContain('Filter by actor');
+    expect(auditViewSrc).toContain('formatAuditEntityLabel');
+    expect(auditViewSrc).toContain('formatAuditSummary');
   });
 });

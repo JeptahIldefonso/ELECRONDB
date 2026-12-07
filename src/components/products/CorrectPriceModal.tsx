@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { correctPriceAction } from '@/app/actions/products';
-import { formatPHP } from '@/lib/utils';
+import { formatUSD } from '@/lib/utils';
 import { AlertCircle, Info } from 'lucide-react';
 
 interface CorrectPriceModalProps {
@@ -100,7 +100,7 @@ export function CorrectPriceModal({
         <div className="rounded-md border border-[#DDE3DE] bg-white p-3 space-y-0.5">
           <div className="text-[11px] text-[#52615B]">Current recorded price:</div>
           <div className="text-sm font-bold tabular-nums text-[#17231F] font-mono">
-            {formatPHP(currentPrice)} / {unit}
+            {formatUSD(currentPrice)} / {unit}
           </div>
           <div className="text-xs text-[#52615B] truncate">{description}</div>
         </div>
@@ -108,7 +108,7 @@ export function CorrectPriceModal({
         {/* Corrected Unit Price */}
         <div>
           <label className="block text-xs font-semibold text-[#17231F] mb-1">
-            Corrected unit price (₱ / {unit})
+            Corrected unit price ($ / {unit})
           </label>
           <input
             type="number"

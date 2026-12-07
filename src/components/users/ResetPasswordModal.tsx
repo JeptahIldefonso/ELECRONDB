@@ -131,7 +131,7 @@ export function ResetPasswordModal({
                   type="button"
                   onClick={handleSendResetEmail}
                   disabled={isPending}
-                  className="px-4 py-1.5 text-xs font-medium text-white bg-[#001A2B] hover:bg-[#00263E] rounded-md shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                  className="px-4 py-1.5 text-xs font-medium text-white bg-[#001A2B] hover:bg-[#00263E] dark:bg-primary-bg dark:hover:bg-[#EFE2C4] dark:active:bg-[#E4D3AE] dark:text-primary-fg border border-transparent dark:border-[#E6D5B3] rounded-md shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {isPending ? (
                     <>
@@ -163,7 +163,7 @@ export function ResetPasswordModal({
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="px-4 py-1.5 text-xs font-medium text-white bg-[#001A2B] hover:bg-[#00263E] rounded-md transition-colors cursor-pointer"
+                  className="px-4 py-1.5 text-xs font-medium text-white bg-[#001A2B] hover:bg-[#00263E] dark:bg-primary-bg dark:hover:bg-[#EFE2C4] dark:active:bg-[#E4D3AE] dark:text-primary-fg border border-transparent dark:border-[#E6D5B3] rounded-md transition-colors cursor-pointer"
                 >
                   Close
                 </button>

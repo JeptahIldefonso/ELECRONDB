@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ElectronDB Technical Reference</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 15mm 13mm 15mm 13mm;
+      @top-left {
+        content: "ElectronDB Technical Reference";
+        font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 7.6pt;
+        color: #64748b;
+      }
+      @top-right {
+        content: "Architecture & Code Reference";
+        font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 7.6pt;
+        color: #64748b;
+      }
+      @bottom-left {
+        content: "Group 4 - Information Management";
+        font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 7.6pt;
+        color: #64748b;
+      }
+      @bottom-right {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 7.6pt;
+        font-weight: 600;
+        color: #041a24;
+      }
+    }
+
+    @page :first {
+      margin: 0;
+      @top-left { content: normal; }
+      @top-right { content: normal; }
+      @bottom-left { content: normal; }
+      @bottom-right { content: normal; }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      color: #0f172a;
+      background: #ffffff;
+      font-size: 9.0pt;
+      line-height: 1.46;
+      margin: 0;
+      padding: 0;
+    }
+
+    a { color: #0369a1; text-decoration: none; }
+    code {
+      font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+      font-size: 7.7pt;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 0.5px 3.5px;
+      border-radius: 3px;
+      border: 1px solid #e2e8f0;
+    }
+
+    pre {
+      font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+      font-size: 7.3pt;
+      line-height: 1.38;
+      background: #0b1620;
+      color: #e2e8f0;
+      padding: 7px 10px;
+      border-radius: 5px;
+      border-left: 3.5px solid #0284c7;
+      margin: 5px 0 8px 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      break-inside: avoid;
+    }
+
+    /* ── Cover Page ── */
+    .cover {
+      width: 210mm;
+      height: 297mm;
+      background: #f8f7f3;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      page-break-after: always;
+      break-after: page;
+    }
+    .cover-top {
+      background: #041a24;
+      color: #ffffff;
+      padding: 28mm 20mm 22mm 20mm;
+      border-bottom: 6px solid #0284c7;
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .brand-name {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: 20pt;
+      color: #ffffff;
+      line-height: 1;
+    }
+    .brand-sub {
+      font-size: 8pt;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+      margin-top: 4px;
+    }
+    .cover-kicker {
+      font-size: 9pt;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+    .cover h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-weight: 400;
+      font-size: 31pt;
+      line-height: 1.12;
+      margin: 0 0 12px 0;
+      color: #ffffff;
+    }
+    .cover-desc {
+      font-size: 10.6pt;
+      line-height: 1.5;
+      color: #cbd5e1;
+      max-width: 152mm;
+      margin: 0;
+    }
+    .cover-mid {
+      padding: 12mm 20mm;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 11px;
+    }
+    .cover-card {
+      background: #ffffff;
+      border: 1px solid #d5dbe1;
+      border-top: 3px solid #041a24;
+      border-radius: 6px;
+      padding: 11px 13px;
+    }
+    .cover-card h3 {
+      margin: 0 0 4px 0;
+      font-size: 9.4pt;
+      color: #041a24;
+    }
+    .cover-card p {
+      margin: 0;
+      font-size: 8.4pt;
+      color: #475569;
+      line-height: 1.44;
+    }
+    .cover-metrics {
+      margin: 0 20mm 8mm 20mm;
+      background: #ffffff;
+      border: 1px solid #d5dbe1;
+      border-radius: 6px;
+      padding: 10px 14px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      text-align: center;
+    }
+    .metric-val { font-size: 15pt; font-weight: 700; color: #041a24; line-height: 1.1; }
+    .metric-lbl { font-size: 7.5pt; color: #64748b; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
+    .cover-bottom {
+      background: #041a24;
+      color: #cbd5e1;
+      padding: 10mm 20mm;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 8.6pt;
+    }
+    .cover-bottom strong { color: #ffffff; }
+
+    /* ── TOC ── */
+    .toc-page {
+      page-break-after: always;
+      break-after: page;
+    }
+    .toc-title {
+      font-size: 15pt;
+      font-weight: 700;
+      color: #041a24;
+      border-bottom: 2.5px solid #041a24;
+      padding-bottom: 4px;
+      margin: 0 0 10px 0;
+    }
+    .toc-intro {
+      font-size: 8.5pt;
+      color: #475569;
+      margin: 0 0 10px 0;
+    }
+    .toc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .toc-row {
+      display: flex;
+      align-items: baseline;
+      padding: 4.5px 6px;
+      border-bottom: 1px dashed #cbd5e1;
+      color: #0f172a;
+      font-size: 8.8pt;
+    }
+    .toc-row:hover { background: #f8f7f3; }
+    .toc-num {
+      width: 26px;
+      font-weight: 700;
+      color: #0284c7;
+      flex-shrink: 0;
+    }
+    .toc-label {
+      font-weight: 600;
+      color: #041a24;
+      flex: 1;
+    }
+    .toc-sub {
+      font-weight: 400;
+      color: #64748b;
+      font-size: 7.8pt;
+      margin-left: 6px;
+    }
+    .toc-pg {
+      font-family: Consolas, monospace;
+      font-weight: 700;
+      color: #041a24;
+      min-width: 24px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    /* ── Sections & Headings ── */
+    h2 {
+      font-size: 11.4pt;
+      font-weight: 700;
+      color: #041a24;
+      border-bottom: 2px solid #041a24;
+      padding-bottom: 2.5px;
+      margin: 12px 0 6px 0;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    .sec-num {
+      display: inline-block;
+      background: #041a24;
+      color: #ffffff;
+      font-size: 8pt;
+      padding: 1px 6px;
+      border-radius: 3px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+    h3 {
+      font-size: 9.3pt;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 8px 0 4px 0;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    p { margin: 0 0 5px 0; }
+    ul, ol { margin: 2px 0 6px 0; padding-left: 17px; }
+    li { margin-bottom: 2px; }
+
+    /* ── Tables ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 5px 0 8px 0;
+      font-size: 7.8pt;
+    }
+    th {
+      background: #041a24;
+      color: #ffffff;
+      text-align: left;
+      padding: 4px 6px;
+      font-weight: 600;
+    }
+    td {
+      border-bottom: 1px solid #e2e8f0;
+      padding: 3.5px 6px;
+      vertical-align: top;
+    }
+    tr:nth-child(even) td { background: #f8fafc; }
+    tr { break-inside: avoid; }
+
+    /* ── Callouts & Layouts ── */
+    .callout {
+      border-left: 3.5px solid #0284c7;
+      background: #f0f9ff;
+      padding: 6px 9px;
+      border-radius: 0 4px 4px 0;
+      margin: 5px 0 7px 0;
+      font-size: 8.1pt;
+      break-inside: avoid;
+    }
+    .callout.warn { border-left-color: #d97706; background: #fffbeb; }
+    .callout.sec { border-left-color: #0f766e; background: #f0fdfa; }
+    .callout-title {
+      font-weight: 700;
+      color: #041a24;
+      margin-bottom: 2px;
+      font-size: 8.2pt;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin: 4px 0 6px 0;
+    }
+    .diagram-box {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      border-radius: 6px;
+      padding: 7px;
+      margin: 5px 0 8px 0;
+      break-inside: avoid;
+    }
+    .diagram-cap {
+      font-size: 7.5pt;
+      color: #475569;
+      text-align: center;
+      margin-top: 3px;
+    }
+    .mod-card {
+      border: 1px solid #cbd5e1;
+      border-top: 2.5px solid #041a24;
+      border-radius: 5px;
+      padding: 6px 8px;
+      margin-bottom: 6px;
+      background: #ffffff;
+      break-inside: avoid;
+    }
+    .mod-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 3px;
+      margin-bottom: 4px;
+    }
+    .mod-title { font-weight: 700; color: #041a24; font-size: 9pt; }
+    .mod-routes { font-family: Consolas, monospace; font-size: 7.3pt; color: #0369a1; }
+    .badge {
+      display: inline-block;
+      padding: 0.5px 5px;
+      border-radius: 3px;
+      font-size: 7pt;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .b-sup { background: #f3e8ff; color: #6b21a8; }
+    .b-adm { background: #e0f2fe; color: #075985; }
+    .b-usr { background: #dcfce7; color: #166534; }
+    .b-warn { background: #fef3c7; color: #92400e; }
+
+    .pb { page-break-before: always; break-before: page; }
+  </style>
+</head>
+<body>
+
+<!-- ==================== COVER PAGE ==================== -->
+<div class="cover">
+  <div>
+    <div class="cover-top">
+      <div class="brand-row">
+        <svg width="42" height="42" viewBox="0 0 42 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="42" height="42" rx="9" fill="#0f2f3f" stroke="#7dd3fc" stroke-width="1.5"/>
+          <path d="M13 12H29V15.5H17V19.2H26.5V22.6H17V26.5H29.5V30H13V12Z" fill="#ffffff"/>
+          <circle cx="31" cy="11" r="2.6" fill="#38bdf8"/>
+        </svg>
+        <div>
+          <div class="brand-name">ElectronDB</div>
+          <div class="brand-sub">Hope, Inc. ERP • Engineering Documentation</div>
+        </div>
+      </div>
+      <div class="cover-kicker">Technical Architecture &amp; Code Reference</div>
+      <h1>ElectronDB Technical Reference</h1>
+      <p class="cover-desc">
+        Full-stack implementation guide for developers, code-defense reviewers, and future maintainers.
+        Covers Next.js 15 App Router architecture, Supabase Auth &amp; PostgreSQL triggers, SQLite fallback,
+        RBAC enforcement, pricing/payment algorithms, and test verification.
+      </p>
+    </div>
+
+    <div class="cover-mid">
+      <div class="cover-card">
+        <h3>Target Audience</h3>
+        <p>Developers, Information Management instructors &amp; defense panelists, and future repository maintainers.</p>
+      </div>
+      <div class="cover-card">
+        <h3>Production Runtime</h3>
+        <p>Deployed on Vercel (<code>sin1</code>) backed by Supabase Auth &amp; PostgreSQL, with bundled SQLite/Turso resilience.</p>
+      </div>
+      <div class="cover-card">
+        <h3>Source Verification</h3>
+        <p>Audited directly against <code>src/</code>, <code>database/</code>, <code>tests/</code>, <code>scripts/</code>, and live production state on Dec 6, 2026.</p>
+      </div>
+      <div class="cover-card">
+        <h3>Security Baseline</h3>
+        <p>Contains environment variable names only. Zero database URLs, service keys, tokens, or real passwords are printed.</p>
+      </div>
+    </div>
+
+    <div class="cover-metrics">
+      <div><div class="metric-val">10 + 2</div><div class="metric-lbl">ERD &amp; Auth/Audit Tables</div></div>
+      <div><div class="metric-val">36</div><div class="metric-lbl">Granular RBAC Rights</div></div>
+      <div><div class="metric-val">78 / 16</div><div class="metric-lbl">Unit Tests / Files Pass</div></div>
+      <div><div class="metric-val">928 / 1,029</div><div class="metric-lbl">Seed / Live ERD Rows</div></div>
+    </div>
+  </div>
+
+  <div class="cover-bottom">
+    <div><strong>Group 4 - Information Management</strong> • ElectronDB ERP</div>
+    <div><strong>Date:</strong> December 6, 2026</div>
+  </div>
+</div>
+
+<!-- ==================== TABLE OF CONTENTS ==================== -->
+<div class="toc-page">
+  <h2 class="toc-title">Table of Contents</h2>
+  <p class="toc-intro">
+    Every section header links directly to the corresponding topic below. Page numbers are automatically computed during rendering.
+  </p>
+  <div class="toc-list">
+    <a class="toc-row" href="#sec-1"><span class="toc-num">01</span><span class="toc-label">Architecture Overview<span class="toc-sub">Request flow, Vercel runtime, PostgreSQL &amp; SQLite fallback</span></span><span class="toc-pg" data-target="sec-1">03</span></a>
+    <a class="toc-row" href="#sec-2"><span class="toc-num">02</span><span class="toc-label">Tech Stack &amp; Versions<span class="toc-sub">Exact dependency versions from package.json and next.config.ts</span></span><span class="toc-pg" data-target="sec-2">03</span></a>
+    <a class="toc-row" href="#sec-3"><span class="toc-num">03</span><span class="toc-label">Project Structure<span class="toc-sub">Annotated tree of src/app, src/components, src/lib, database, scripts, tests</span></span><span class="toc-pg" data-target="sec-3">04</span></a>
+    <a class="toc-row" href="#sec-4"><span class="toc-num">04</span><span class="toc-label">Database Schema &amp; Soft-Delete Engine<span class="toc-sub">10-table HOPE ERD, app_users, audit_log, triggers &amp; views</span></span><span class="toc-pg" data-target="sec-4">05</span></a>
+    <a class="toc-row" href="#sec-5"><span class="toc-num">05</span><span class="toc-label">Authentication &amp; Session Management<span class="toc-sub">Supabase SSR, verification codes, recovery, mustChangePassword, is_blocked</span></span><span class="toc-pg" data-target="sec-5">06</span></a>
+    <a class="toc-row" href="#sec-6"><span class="toc-num">06</span><span class="toc-label">Authorization &amp; Access Control<span class="toc-sub">Roles, 36 rights, canAccess(), hasRight(), middleware &amp; user-safety guards</span></span><span class="toc-pg" data-target="sec-6">06</span></a>
+    <a class="toc-row" href="#sec-7"><span class="toc-num">07</span><span class="toc-label">Per-Module Reference<span class="toc-sub">Sales, Customers/Payments, Products, HR, Reports, Users, Audit Log</span></span><span class="toc-pg" data-target="sec-7">08</span></a>
+    <a class="toc-row" href="#sec-8"><span class="toc-num">08</span><span class="toc-label">Key Algorithms &amp; Discrepancy Audit<span class="toc-sub">Historical price lookup, balances, auto-IDs, live vs old-PDF audit</span></span><span class="toc-pg" data-target="sec-8">10</span></a>
+    <a class="toc-row" href="#sec-9"><span class="toc-num">09</span><span class="toc-label">Audit Logging Engine<span class="toc-sub">11 audited tables, withActor() propagation, JSONB diffs &amp; immutability</span></span><span class="toc-pg" data-target="sec-9">12</span></a>
+    <a class="toc-row" href="#sec-10"><span class="toc-num">10</span><span class="toc-label">Dashboard KPIs &amp; Health Check<span class="toc-sub">/api/health/db, /api/keepalive, KPI queries &amp; home permission gating</span></span><span class="toc-pg" data-target="sec-10">13</span></a>
+    <a class="toc-row" href="#sec-11"><span class="toc-num">11</span><span class="toc-label">Reports &amp; Currency Formatting<span class="toc-sub">All 7 analytical SQL reports and unified USD ($) formatting</span></span><span class="toc-pg" data-target="sec-11">13</span></a>
+    <a class="toc-row" href="#sec-12"><span class="toc-num">12</span><span class="toc-label">Environment &amp; Deployment<span class="toc-sub">Env variable names, Vercel sin1 configuration, local SQLite copy</span></span><span class="toc-pg" data-target="sec-12">14</span></a>
+    <a class="toc-row" href="#sec-13"><span class="toc-num">13</span><span class="toc-label">Testing &amp; Verification Suite<span class="toc-sub">78 Vitest unit tests, 7 Playwright specs &amp; 7 database scripts</span></span><span class="toc-pg" data-target="sec-13">15</span></a>
+    <a class="toc-row" href="#sec-14"><span class="toc-num">14</span><span class="toc-label">Design Decisions &amp; Known Limitations<span class="toc-sub">Architectural trade-offs, soft-delete gaps and code anomalies</span></span><span class="toc-pg" data-target="sec-14">15</span></a>
+    <a class="toc-row" href="#sec-15"><span class="toc-num">15</span><span class="toc-label">Appendix: Routes, APIs &amp; Rights Matrix<span class="toc-sub">Complete route table, API reference &amp; 36-right catalog</span></span><span class="toc-pg" data-target="sec-15">16</span></a>
+  </div>
+
+  <div class="callout" style="margin-top: 16px;">
+    <div class="callout-title">Document Scope &amp; Evidence Note</div>
+    All SQL schemas, TypeScript function signatures, environment variable names, row counts, and test counts in this document were verified directly from the workspace repository and live site audit on <strong>December 6, 2026</strong>. Where a database trigger (<code>public.handle_new_user()</code>) is managed in Supabase rather than stored under <code>database/migrations/</code>, that provenance is explicitly noted.
+  </div>
+</div>
+
+<!-- ==================== 1. ARCHITECTURE OVERVIEW ==================== -->
+<h2 id="sec-1"><span class="sec-num">01</span>Architecture Overview</h2>
+<p>
+  ElectronDB is a full-stack server-rendered enterprise resource planning web application for <strong>Hope, Inc.</strong> using the <strong>Next.js 15 App Router</strong>. Authentication and session management run through <strong>Supabase Auth</strong> (cookie-backed via <code>@supabase/ssr</code>), while transactional and master-file data run against <strong>Supabase PostgreSQL</strong> over a direct <code>pg.Pool</code> connection (<code>DATABASE_URL</code>). For offline development, testing, or deployments without external Postgres credentials, <code>getHopeDb()</code> in <code>src/lib/hope-db.ts</code> transparently falls back to <strong>Turso</strong> (<code>@libsql/client</code>) or the bundled <strong>SQLite</strong> seed database (<code>hope.db</code> via <code>node:sqlite</code>).
+</p>
+
+<div class="diagram-box">
+  <svg viewBox="0 0 740 215" width="100%" height="190" xmlns="http://www.w3.org/2000/svg" style="font-family: 'Segoe UI', sans-serif;">
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#041a24"/>
+      </marker>
+    </defs>
+    <!-- Browser -->
+    <rect x="12" y="55" width="128" height="104" rx="8" fill="#ffffff" stroke="#041a24" stroke-width="1.8"/>
+    <rect x="12" y="55" width="128" height="24" rx="8" fill="#041a24"/>
+    <text x="76" y="71" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700">Browser Client</text>
+    <text x="76" y="96" text-anchor="middle" fill="#334155" font-size="9">React 19 Client UI</text>
+    <text x="76" y="111" text-anchor="middle" fill="#334155" font-size="9">HTTPS + SSR Cookies</text>
+    <text x="76" y="126" text-anchor="middle" fill="#334155" font-size="9">Print Invoices / ORs</text>
+    <text x="76" y="143" text-anchor="middle" fill="#0284c7" font-size="8.5" font-weight="600">electrondb.vercel.app</text>
+
+    <!-- Edge Middleware -->
+    <rect x="178" y="25" width="160" height="62" rx="7" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.6"/>
+    <text x="258" y="45" text-anchor="middle" fill="#041a24" font-size="10" font-weight="700">Next.js Edge Middleware</text>
+    <text x="258" y="60" text-anchor="middle" fill="#334155" font-size="8.5">src/middleware.ts → updateSession()</text>
+    <text x="258" y="74" text-anchor="middle" fill="#334155" font-size="8.5">Claims, is_blocked check, /login gate</text>
+
+    <!-- Next.js Server -->
+    <rect x="178" y="108" width="160" height="90" rx="7" fill="#ffffff" stroke="#041a24" stroke-width="1.8"/>
+    <rect x="178" y="108" width="160" height="22" rx="7" fill="#041a24"/>
+    <text x="258" y="123" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">Next.js 15 App (Vercel sin1)</text>
+    <text x="258" y="143" text-anchor="middle" fill="#334155" font-size="8.5">RSC Pages &amp; Route Handlers (/api/*)</text>
+    <text x="258" y="157" text-anchor="middle" fill="#334155" font-size="8.5">Server Actions (src/app/actions/*)</text>
+    <text x="258" y="171" text-anchor="middle" fill="#334155" font-size="8.5">DB Wrapper: src/lib/hope-db.ts</text>
+    <text x="258" y="186" text-anchor="middle" fill="#0369a1" font-size="8" font-weight="600">Daily Cron: /api/keepalive (0 0 * * *)</text>
+
+    <!-- Supabase Auth -->
+    <rect x="386" y="18" width="158" height="72" rx="7" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/>
+    <text x="465" y="37" text-anchor="middle" fill="#041a24" font-size="10" font-weight="700">Supabase Auth + RLS</text>
+    <text x="465" y="52" text-anchor="middle" fill="#334155" font-size="8.5">auth.users + JWT Claims</text>
+    <text x="465" y="66" text-anchor="middle" fill="#334155" font-size="8.5">Gmail SMTP OTP &amp; Recovery</text>
+    <text x="465" y="80" text-anchor="middle" fill="#0f766e" font-size="8" font-weight="600">handle_new_user() → app_users</text>
+
+    <!-- Supabase Postgres -->
+    <rect x="386" y="104" width="158" height="94" rx="7" fill="#ffffff" stroke="#041a24" stroke-width="1.8"/>
+    <rect x="386" y="104" width="158" height="22" rx="7" fill="#041a24"/>
+    <text x="465" y="119" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">Supabase PostgreSQL</text>
+    <text x="465" y="139" text-anchor="middle" fill="#334155" font-size="8.5">10 HOPE ERD Tables (1,029 rows)</text>
+    <text x="465" y="153" text-anchor="middle" fill="#334155" font-size="8.5">app_users + USERS/USERRIGHTS</text>
+    <text x="465" y="167" text-anchor="middle" fill="#334155" font-size="8.5">audit_log (append-only triggers)</text>
+    <text x="465" y="182" text-anchor="middle" fill="#0284c7" font-size="8" font-weight="600">withActor(): set_config('app.username')</text>
+
+    <!-- Fallback Engines -->
+    <rect x="576" y="58" width="152" height="120" rx="7" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+    <text x="652" y="77" text-anchor="middle" fill="#041a24" font-size="10" font-weight="700">Fallback DB Engines</text>
+    <text x="652" y="95" text-anchor="middle" fill="#334155" font-size="8.5">1. Turso (@libsql/client)</text>
+    <text x="652" y="108" text-anchor="middle" fill="#475569" font-size="7.8">if TURSO_DATABASE_URL set</text>
+    <text x="652" y="126" text-anchor="middle" fill="#334155" font-size="8.5">2. Local SQLite (node:sqlite)</text>
+    <text x="652" y="139" text-anchor="middle" fill="#475569" font-size="7.8">hope.db → hope.work.db (928 rows)</text>
+    <text x="652" y="157" text-anchor="middle" fill="#334155" font-size="8.5">3. Vercel Read-Only Bundle</text>
+    <text x="652" y="170" text-anchor="middle" fill="#92400e" font-size="7.8">writes blocked when read-only</text>
+
+    <!-- Arrows -->
+    <line x1="140" y1="88" x2="176" y2="58" stroke="#041a24" stroke-width="1.5" marker-end="url(#arr)"/>
+    <line x1="140" y1="124" x2="176" y2="148" stroke="#041a24" stroke-width="1.5" marker-end="url(#arr)"/>
+    <line x1="258" y1="87" x2="258" y2="106" stroke="#041a24" stroke-width="1.5" marker-end="url(#arr)"/>
+    <line x1="338" y1="54" x2="384" y2="54" stroke="#0f766e" stroke-width="1.5" marker-end="url(#arr)"/>
+    <line x1="338" y1="138" x2="384" y2="90" stroke="#0f766e" stroke-width="1.3" stroke-dasharray="3 2" marker-end="url(#arr)"/>
+    <line x1="338" y1="154" x2="384" y2="154" stroke="#041a24" stroke-width="1.6" marker-end="url(#arr)"/>
+    <line x1="544" y1="148" x2="574" y2="124" stroke="#d97706" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+  </svg>
+  <div class="diagram-cap">Figure 1.1: ElectronDB request lifecycle, dual auth path, and multi-engine database abstraction (<code>hope-db.ts</code>).</div>
+</div>
+
+<p>
+  <strong>SQL Dialect Normalization:</strong> Because Server Actions and data queries use SQLite-style <code>?</code> positional placeholders and camelCase column aliases, <code>src/lib/hope-db.ts</code> automatically converts <code>?</code> to <code>$1, $2, ...</code> when targeting PostgreSQL, transforms <code>PRAGMA</code> or SQLite expressions where needed, and maps lowercase Postgres column names back to expected camelCase properties in the data-access layer (e.g., <code>r.prodCode ?? r.prodcode</code>).
+</p>
+
+<!-- ==================== 2. TECH STACK ==================== -->
+<h2 id="sec-2"><span class="sec-num">02</span>Tech Stack &amp; Versions</h2>
+<p>Exact runtime, framework, database, and testing package versions verified in <code>package.json</code> and <code>next.config.ts</code>:</p>
+
+<div class="grid-2">
+  <table>
+    <thead><tr><th>Package / Runtime</th><th>Version Constraint</th><th>Role in ElectronDB</th></tr></thead>
+    <tbody>
+      <tr><td>Node.js (<code>engines.node</code>)</td><td><code>&gt;=22.0.0</code></td><td>JS runtime + built-in <code>node:sqlite</code> (verified <code>v24.15.0</code>)</td></tr>
+      <tr><td><code>next</code></td><td><code>^15.5.28</code></td><td>App Router, SSR, Server Actions, Edge Middleware</td></tr>
+      <tr><td><code>react</code> / <code>react-dom</code></td><td><code>^19.0.0</code></td><td>UI rendering and React Server Components</td></tr>
+      <tr><td><code>typescript</code></td><td><code>^5.7.3</code></td><td>Static typing across actions, data queries, and UI</td></tr>
+      <tr><td><code>tailwindcss</code></td><td><code>^3.4.17</code></td><td>Utility styling + matte navy/off-white design tokens</td></tr>
+      <tr><td><code>@supabase/ssr</code></td><td><code>^0.5.2</code></td><td>Cookie-based SSR and Edge auth client creation</td></tr>
+      <tr><td><code>@supabase/supabase-js</code></td><td><code>^2.49.1</code></td><td>Supabase Auth API &amp; Admin provisioning client</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th>Package / Tool</th><th>Version Constraint</th><th>Role in ElectronDB</th></tr></thead>
+    <tbody>
+      <tr><td><code>pg</code> / <code>@types/pg</code></td><td><code>^8.23.1</code></td><td>Direct PostgreSQL connection pool &amp; transactions</td></tr>
+      <tr><td><code>@libsql/client</code></td><td><code>^0.18.0</code></td><td>Optional remote Turso libSQL fallback driver</td></tr>
+      <tr><td><code>bcryptjs</code></td><td><code>^3.0.3</code></td><td>Password hashing for legacy local/demo accounts</td></tr>
+      <tr><td><code>zod</code></td><td><code>^3.24.2</code></td><td>Input validation schemas inside Server Actions</td></tr>
+      <tr><td><code>lucide-react</code></td><td><code>^1.16.0</code></td><td>Vector UI icon set across sidebar and modules</td></tr>
+      <tr><td><code>clsx</code> / <code>tailwind-merge</code></td><td><code>^2.1.1</code> / <code>^3.0.2</code></td><td>Conditional class composition (<code>cn()</code>)</td></tr>
+      <tr><td><code>vitest</code> / <code>@playwright/test</code></td><td><code>^5.1.1</code> / <code>^1.65.1</code></td><td>Unit tests (16 files) &amp; Chromium E2E smoke specs</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<p>
+  <strong>Build &amp; Deployment Config (<code>next.config.ts</code> &amp; <code>vercel.json</code>):</strong> <code>next.config.ts</code> traces <code>./hope.db</code> for serverless functions (<code>outputFileTracingIncludes</code>), redirects <code>/dashboard</code> permanently to <code>/</code>, limits <code>experimental.cpus: 1</code>, and sets <code>eslint.ignoreDuringBuilds: true</code>. <code>vercel.json</code> pins serverless execution to region <code>sin1</code> (Singapore) and schedules a daily UTC midnight cron job on <code>/api/keepalive</code> (<code>0 0 * * *</code>).
+</p>
+
+<!-- ==================== 3. PROJECT STRUCTURE ==================== -->
+<h2 id="sec-3"><span class="sec-num">03</span>Project Structure</h2>
+<pre>ELECRONDB/
+├── src/
+│   ├── middleware.ts                         # Next.js Edge entry delegating to updateSession()
+│   ├── app/
+│   │   ├── (dashboard)/                      # Authenticated ERP shell (Header + Sidebar + Auth/Password gate)
+│   │   │   ├── page.tsx                      # Home dashboard &amp; permission-gated KPI cards
+│   │   │   ├── sales/ (page.tsx, new/, [transNo]/)  # Sales list, header/detail wizard &amp; printable invoice
+│   │   │   ├── receipts/[orNo]/page.tsx      # Printable Official Receipt page
+│   │   │   ├── customers/ (page.tsx, [custNo]/)     # Customer roster, credit terms &amp; payment history
+│   │   │   ├── products/ (page.tsx, [prodCode]/)    # Product catalog &amp; price schedule trends
+│   │   │   ├── employees/ (page.tsx, [empNo]/)      # HR directory, jobs/depts &amp; job history profile
+│   │   │   ├── reports/page.tsx              # 7-tab analytical SQL reporting suite
+│   │   │   ├── users/page.tsx                # Admin/Superadmin User Management UI
+│   │   │   ├── audit/page.tsx                # Superadmin-only Audit Log explorer &amp; diff inspector
+│   │   │   └── dashboard/, human-resources/, user-management/  # Compatibility redirects
+│   │   ├── actions/                          # Server Actions (auth, sales, customers, products, employees, reports, search)
+│   │   ├── api/                              # Route handlers (auth/*, health/db, keepalive)
+│   │   ├── auth/                             # Supabase PKCE/OTP verification callbacks (callback/, confirm/)
+│   │   └── landing/, login/, forgot-password/, change-password/  # Public &amp; credential flows
+│   ├── components/                           # Domain UI views &amp; modals (sales/, customers/, products/, employees/, reports/, users/, audit/, home/, layout/, ui/, ambient/, brand/)
+│   └── lib/
+│       ├── data/                             # Server-side SQL/view read models (home, sales, customers, products, employees, reports, search)
+│       ├── supabase/                         # client.ts, server.ts, middleware.ts, admin.ts
+│       └── hope-db.ts, hope-db-actor.ts, db-health.ts, permissions.ts, auth-db.ts, auth-session.ts, audit.ts, audit-types.ts, sales-pricing.ts, payment-balance.ts, hr-validation.ts, empno-validation.ts, user-safety.ts, blocked-user.ts, utils.ts
+├── database/
+│   ├── hope_erd_master_setup.sql             # Canonical 10-table DDL, 928 seed rows, triggers, views &amp; RPC
+│   ├── HopeDB_audit.sql                      # Standalone audit trigger engine reference script
+│   ├── migrations/ (01..27 + down/verify)    # Incremental Supabase PostgreSQL migrations (audit, empno FK, is_blocked)
+│   └── seeds/                                # 00_hope_postgres_seed.sql, 00_hope_sqlite_seed.sql
+├── scripts/                                  # verify-db.mjs, verify-stage2..4.mjs, verify-wave3.mjs, reset-demo.mjs, export-backup.mjs
+├── tests/ (COVERAGE.md, setup/guard-env.ts, unit/*.test.ts)  # 16 Vitest unit suites (78 tests)
+├── e2e/auth-smoke.spec.ts &amp; playwright.config.ts               # 7 Chromium E2E smoke checks
+└── docs/ (ElectronDB_User_Guide.pdf, ElectronDB_Technical_Reference.pdf, src/)  # Documentation &amp; screenshots</pre>
+
+<!-- ==================== 4. DATABASE ==================== -->
+<h2 id="sec-4" class="pb"><span class="sec-num">04</span>Database Schema &amp; Soft-Delete Engine</h2>
+<p>
+  ElectronDB preserves the 10-table <strong>Hope, Inc. ERP ERD</strong> (<code>database/hope_erd_master_setup.sql</code>), supplemented by <code>public.app_users</code> (linked to Supabase <code>auth.users</code>), legacy compatibility bridge tables <code>USERS</code>/<code>USERRIGHTS</code>, and an immutable <code>audit_log</code> table.
+</p>
+
+<div class="diagram-box">
+  <svg viewBox="0 0 740 165" width="100%" height="148" xmlns="http://www.w3.org/2000/svg" style="font-family: Consolas, monospace;">
+    <defs>
+      <marker id="fk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#0369a1"/>
+      </marker>
+    </defs>
+    <!-- HR cluster (left) -->
+    <rect x="10" y="12" width="108" height="34" rx="4" fill="#ffffff" stroke="#041a24" stroke-width="1.4"/>
+    <text x="64" y="27" text-anchor="middle" font-size="9" font-weight="700" fill="#041a24">department</text>
+    <text x="64" y="39" text-anchor="middle" font-size="7.5" fill="#475569">PK: deptCode</text>
+
+    <rect x="10" y="64" width="108" height="34" rx="4" fill="#ffffff" stroke="#041a24" stroke-width="1.4"/>
+    <text x="64" y="79" text-anchor="middle" font-size="9" font-weight="700" fill="#041a24">job</text>
+    <text x="64" y="91" text-anchor="middle" font-size="7.5" fill="#475569">PK: jobCode</text>
+
+    <rect x="10" y="116" width="108" height="36" rx="4" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.4"/>
+    <text x="64" y="131" text-anchor="middle" font-size="9" font-weight="700" fill="#041a24">app_users</text>
+    <text x="64" y="143" text-anchor="middle" font-size="7.2" fill="#0369a1">PK: id | FK: empno</text>
+
+    <rect x="162" y="32" width="128" height="44" rx="4" fill="#f8fafc" stroke="#041a24" stroke-width="1.5"/>
+    <text x="226" y="48" text-anchor="middle" font-size="9" font-weight="700" fill="#041a24">jobHistory</text>
+    <text x="226" y="60" text-anchor="middle" font-size="7.2" fill="#475569">PK: empNo,jobCode,effDate</text>
+    <text x="226" y="70" text-anchor="middle" font-size="7.2" fill="#0369a1">FKs → employee,job,dept</text>
+
+    <rect x="162" y="106" width="128" height="40" rx="4" fill="#ffffff" stroke="#041a24" stroke-width="1.6"/>
+    <text x="226" y="123" text-anchor="middle" font-size="9.5" font-weight="700" fill="#041a24">employee</text>
+    <text x="226" y="136" text-anchor="middle" font-size="7.5" fill="#475569">PK: empno VARCHAR(5)</text>
+
+    <!-- Sales / Customer / Payment cluster (center) -->
+    <rect x="336" y="20" width="118" height="38" rx="4" fill="#ffffff" stroke="#041a24" stroke-width="1.5"/>
+    <text x="395" y="36" text-anchor="middle" font-size="9.5" font-weight="700" fill="#041a24">customer</text>
+    <text x="395" y="49" text-anchor="middle" font-size="7.5" fill="#475569">PK: custno VARCHAR(5)</text>
+
+    <rect x="336" y="102" width="118" height="44" rx="4" fill="#ffffff" stroke="#041a24" stroke-width="1.8"/>
+    <text x="395" y="118" text-anchor="middle" font-size="9.5" font-weight="700" fill="#041a24">sales</text>
+    <text x="395" y="130" text-anchor="middle" font-size="7.5" fill="#475569">PK: transNo VARCHAR(8)</text>
+    <text x="395" y="140" text-anchor="middle" font-size="7.2" fill="#0369a1">FKs → customer, employee</text>
+
+    <rect x="492" y="18" width="118" height="40" rx="4" fill="#ffffff" stroke="#041a24" stroke-width="1.5"/>
+    <text x="551" y="34" text-anchor="middle" font-size="9.5" font-weight="700" fill="#041a24">payment</text>
+    <text x="551" y="47" text-anchor="middle" font-size="7.5" fill="#475569">PK: orNo | FK → sales</text>
+
+    <!-- Product / Detail / PriceHist cluster (right) -->
+    <rect x="492" y="102" width="118" height="44" rx="4" fill="#f8fafc" stroke="#041a24" stroke-width="1.5"/>
+    <text x="551" y="118" text-anchor="middle" font-size="9" font-weight="700" fill="#041a24">salesDetail</text>
+    <text x="551" y="130" text-anchor="middle" font-size="7.2" fill="#475569">PK: transNo, prodCode</text>
+    <text x="551" y="140" text-anchor="middle" font-size="7.2" fill="#0369a1">FKs → sales, product</text>
+
+    <rect x="628" y="102" width="102" height="40" rx="4" fill="#ffffff" stroke="#041a24" stroke-width="1.6"/>
+    <text x="679" y="119" text-anchor="middle" font-size="9.5" font-weight="700" fill="#041a24">product</text>
+    <text x="679" y="132" text-anchor="middle" font-size="7.5" fill="#475569">PK: prodCode</text>
+
+    <rect x="628" y="18" width="102" height="42" rx="4" fill="#f8fafc" stroke="#041a24" stroke-width="1.5"/>
+    <text x="679" y="34" text-anchor="middle" font-size="9" font-weight="700" fill="#041a24">priceHist</text>
+    <text x="679" y="45" text-anchor="middle" font-size="7" fill="#475569">PK: effDate,prodCode</text>
+    <text x="679" y="55" text-anchor="middle" font-size="7" fill="#0369a1">FK → product</text>
+
+    <!-- FK Arrows (child -> parent) -->
+    <line x1="162" y1="45" x2="120" y2="30" stroke="#0369a1" stroke-width="1.2" marker-end="url(#fk)"/>
+    <line x1="162" y1="60" x2="120" y2="78" stroke="#0369a1" stroke-width="1.2" marker-end="url(#fk)"/>
+    <line x1="226" y1="76" x2="226" y2="104" stroke="#0369a1" stroke-width="1.2" marker-end="url(#fk)"/>
+    <line x1="118" y1="133" x2="160" y2="128" stroke="#0284c7" stroke-width="1.2" stroke-dasharray="3 2" marker-end="url(#fk)"/>
+    <line x1="336" y1="126" x2="292" y2="126" stroke="#0369a1" stroke-width="1.2" marker-end="url(#fk)"/>
+    <line x1="395" y1="102" x2="395" y2="60" stroke="#0369a1" stroke-width="1.2" marker-end="url(#fk)"/>
+    <line x1="510" y1="58" x2="445" y2="100" stroke="#0369a1" stroke-width="1.2" marker-end="url(#fk)"/>
+    <line x1="492" y1="124" x2="456" y2="124" stroke="#0369a1" stroke-width="1.2" marker-end="url(#fk)"/>
+    <line x1="610" y1="124" x2="626" y2="124" stroke="#0369a1" stroke-width="1.2" marker-end="url(#fk)"/>
+    <line x1="679" y1="60" x2="679" y2="100" stroke="#0369a1" stroke-width="1.2" marker-end="url(#fk)"/>
+  </svg>
+  <div class="diagram-cap">Figure 4.1: 10-table canonical HOPE ERD plus nullable 1:1 <code>app_users.empno</code> link (arrows point child FK → parent PK).</div>
+</div>
+
+<table>
+  <thead><tr><th style="width:14%">Table</th><th style="width:45%">Columns &amp; SQL Types (+ Engine Columns)</th><th style="width:41%">Keys &amp; CHECK Constraints</th></tr></thead>
+  <tbody>
+    <tr><td><code>employee</code></td><td><code>empno VARCHAR(5)</code>, <code>lastname VARCHAR(15)</code>, <code>firstname VARCHAR(15)</code>, <code>gender CHAR(1)</code>, <code>birthdate DATE</code>, <code>hiredate DATE</code>, <code>sepDate DATE</code></td><td><strong>PK:</strong> <code>empno</code> • <strong>CHECK:</strong> <code>gender IN ('M','F')</code></td></tr>
+    <tr><td><code>department</code></td><td><code>deptCode VARCHAR(3)</code>, <code>deptName VARCHAR(20)</code></td><td><strong>PK:</strong> <code>deptCode</code></td></tr>
+    <tr><td><code>job</code></td><td><code>jobCode VARCHAR(4)</code>, <code>jobDesc VARCHAR(20)</code></td><td><strong>PK:</strong> <code>jobCode</code></td></tr>
+    <tr><td><code>jobHistory</code></td><td><code>empNo VARCHAR(5)</code>, <code>jobCode VARCHAR(4)</code>, <code>effDate DATE</code>, <code>salary DECIMAL(10,2)</code>, <code>deptCode VARCHAR(4)</code></td><td><strong>PK:</strong> <code>(empNo, jobCode, effDate)</code> • <strong>FKs:</strong> <code>employee</code>, <code>job</code>, <code>department</code> • <strong>CHECK:</strong> <code>salary &gt;= 0.0</code></td></tr>
+    <tr><td><code>customer</code></td><td><code>custno VARCHAR(5)</code>, <code>custname VARCHAR(20)</code>, <code>address VARCHAR(50)</code>, <code>payterm VARCHAR(3)</code></td><td><strong>PK:</strong> <code>custno</code> • <strong>CHECK:</strong> <code>payterm IN ('COD','30D','45D')</code></td></tr>
+    <tr><td><code>sales</code></td><td><code>transNo VARCHAR(8)</code>, <code>salesDate DATE</code>, <code>custNo VARCHAR(5)</code>, <code>empNo VARCHAR(5)</code></td><td><strong>PK:</strong> <code>transNo</code> • <strong>FKs:</strong> <code>customer(custno)</code>, <code>employee(empno)</code></td></tr>
+    <tr><td><code>product</code></td><td><code>prodCode VARCHAR(6)</code>, <code>description VARCHAR(30)</code>, <code>unit VARCHAR(3)</code></td><td><strong>PK:</strong> <code>prodCode</code> • <strong>CHECK:</strong> <code>unit IN ('pc','ea','mtr','pkg','ltr')</code></td></tr>
+    <tr><td><code>salesDetail</code></td><td><code>transNo VARCHAR(8)</code>, <code>prodCode VARCHAR(6)</code>, <code>quantity DECIMAL(10,2)</code></td><td><strong>PK:</strong> <code>(transNo, prodCode)</code> • <strong>FKs:</strong> <code>sales</code>, <code>product</code> • <strong>CHECK:</strong> <code>quantity &gt;= 0.0</code></td></tr>
+    <tr><td><code>payment</code></td><td><code>orNo VARCHAR(8)</code>, <code>payDate DATE</code>, <code>amount DECIMAL(10,2)</code>, <code>transno VARCHAR(8)</code></td><td><strong>PK:</strong> <code>orNo</code> • <strong>FK:</strong> <code>sales(transNo)</code></td></tr>
+    <tr><td><code>priceHist</code></td><td><code>effDate DATE</code>, <code>prodCode VARCHAR(6)</code>, <code>unitPrice DECIMAL(10,2)</code></td><td><strong>PK:</strong> <code>(effDate, prodCode)</code> • <strong>FK:</strong> <code>product</code> • <strong>CHECK:</strong> <code>unitPrice &gt; 0</code></td></tr>
+  </tbody>
+</table>
+
+<p>
+  <strong>Soft-Delete Convention &amp; Audit Columns:</strong> <code>hope_erd_master_setup.sql</code> attaches two extra columns to all 10 tables: <code>is_deleted BOOLEAN NOT NULL DEFAULT FALSE</code> and <code>stamp VARCHAR(60)</code>, generates 10 filtered views named <code>&lt;table&gt;_active</code>, and installs five triggers per table: <code>_bu_check</code> (<code>trg_check_children()</code> prevents soft-deleting parents with active children), <code>_biu_stamp</code> (<code>trg_set_stamp()</code> writes <code>"ADD|EDIT|DELETE|RESTORE &lt;actor&gt; YYYY-MM-DD HH:MI AM"</code>), <code>_bd_block</code> &amp; <code>_bt_block</code> (<code>trg_block_hard_delete()</code> blocks SQL <code>DELETE</code>/<code>TRUNCATE</code>), and <code>_aiu_audit</code> (<code>trg_audit_log()</code>). An earlier draft script <code>database/migrations/01_create_strict_schema.sql</code> (which used <code>INT</code> keys and <code>NET 15/30/60</code>) is superseded and unused.
+</p>
+<p>
+  <strong><code>public.app_users</code> &amp; <code>audit_log</code> Tables:</strong> In Supabase PostgreSQL, <code>public.app_users</code> stores <code>id UUID PK REFERENCES auth.users(id) ON DELETE CASCADE</code>, <code>email TEXT</code>, <code>username TEXT</code>, <code>full_name TEXT</code>, <code>role TEXT CHECK (role IN ('user','admin','superadmin'))</code>, <code>empno VARCHAR(5) REFERENCES employee(empno) ON DELETE SET NULL</code> (Migration 25, partial unique index <code>app_users_empno_unique WHERE empno IS NOT NULL</code>), <code>is_blocked BOOLEAN NOT NULL DEFAULT false</code> (Migration 27), and <code>created_at TIMESTAMPTZ</code>. Its RLS policy enables users to read their own row while updates propagate via <code>trg_audit_app_users()</code> into <code>audit_log(audit_id BIGINT PK, table_name VARCHAR(30), action VARCHAR(7), record_key VARCHAR(60), old_values JSONB, new_values JSONB, action_by VARCHAR(50), action_at TIMESTAMPTZ)</code>. Four B-tree indexes in Migration 24 accelerate <code>audit_log</code> filters and keyset sorting. Note: the base <code>CREATE TABLE app_users</code> and signup trigger <code>handle_new_user()</code> live in Supabase and are documented in <code>PULL_REQUEST.md</code> rather than inside <code>database/migrations/</code>.
+</p>
+
+<!-- ==================== 5. AUTHENTICATION & SESSIONS ==================== -->
+<h2 id="sec-5"><span class="sec-num">05</span>Authentication &amp; Session Management</h2>
+<p>
+  ElectronDB combines <strong>Supabase Email Auth</strong> as the primary production identity provider with a local HMAC-signed cookie fallback (<code>hope_session</code>) for seeded demo/SQLite runs.
+</p>
+<ul>
+  <li><strong>Login (<code>POST /api/auth/login</code> &amp; <code>loginAction</code>):</strong> Trims/lowercases the identifier; username-only strings without <code>@</code> map to <code>&lt;identifier&gt;@admin.local</code>. Calls <code>supabase.auth.signInWithPassword()</code>. Unconfirmed accounts receive HTTP <code>403</code> (<code>code: 'email_not_confirmed'</code> with resend trigger). After Supabase sign-in, <code>app_users.is_blocked</code> is queried — blocked accounts are immediately signed out (HTTP <code>403</code>, <code>code: 'blocked'</code>). If Supabase rejects or is unconfigured, <code>findAccountByEmail()</code> verifies <code>bcryptjs</code> hashes against local/legacy <code>USERS</code> rows and sets an <code>HttpOnly</code>, <code>SameSite=Lax</code>, HMAC-SHA256 cookie (<code>SESSION_COOKIE_NAME = 'hope_session'</code>, 7-day TTL via <code>signSession()</code>).</li>
+  <li><strong>Registration &amp; Verification (<code>/api/auth/register</code>, <code>/api/auth/verify-code</code>, <code>/api/auth/resend</code>, <code>/auth/confirm</code>):</strong> Validates email regex and <code>password.length &gt;= 8</code>, passes <code>username</code> and <code>full_name</code> metadata to <code>supabase.auth.signUp()</code> (never sending a role), and redirects links to <code>/auth/confirm</code>. Supabase's <code>handle_new_user()</code> trigger forces <code>role = 'user'</code> on insert. Duplicate un-returned identities (<code>identities?.length === 0</code>) yield HTTP <code>409</code>. Verification works via link token/PKCE code (<code>GET /auth/confirm</code> or <code>GET /auth/callback</code>) or 6–8 digit OTP (<code>POST /api/auth/verify-code</code>).</li>
+  <li><strong>Forgot / Change Password &amp; <code>mustChangePassword</code>:</strong> <code>requestPasswordResetAction()</code> sends a Supabase recovery link redirecting to <code>/change-password?recovery=1</code>, where <code>updatePasswordFromRecoveryAction()</code> updates the Supabase password via <code>supabase.auth.updateUser()</code>. On the <code>hope_session</code> / <code>USERS</code> path, <code>adminResetPasswordAction()</code> / <code>adminResetUserPassword()</code> sets <code>mustChangePassword = 1</code> and increments <code>sessionVersion</code> to invalidate existing cookies; <code>(dashboard)/layout.tsx</code> redirects any user with <code>user.mustChangePassword</code> to <code>/change-password</code> until <code>changePasswordAction()</code> clears the flag and re-issues the cookie.</li>
+</ul>
+
+<h3>5.1 HTTP Auth &amp; Diagnostics Endpoints Contract</h3>
+<table>
+  <thead><tr><th style="width:20%">Method &amp; Path</th><th style="width:28%">Input Payload / Query</th><th style="width:32%">Output JSON &amp; HTTP Status</th><th style="width:20%">Security Behavior</th></tr></thead>
+  <tbody>
+    <tr><td><code>POST /api/auth/login</code></td><td><code>{ identifier, password }</code></td><td><code>200 { ok: true, role }</code> • <code>400 missing_fields</code> • <code>401 invalid_credentials</code> • <code>403 email_not_confirmed | blocked</code></td><td>Maps bare username to <code>&lt;u&gt;@admin.local</code>; checks <code>app_users.is_blocked</code></td></tr>
+    <tr><td><code>POST /api/auth/register</code></td><td><code>{ email, password, username?, fullName? }</code></td><td><code>200 { ok: true, needsVerification: true, email }</code> • <code>400</code> • <code>409 user_already_exists</code> • <code>429</code> • <code>502</code></td><td>Requires <code>password.length &gt;= 8</code>; omits role from metadata</td></tr>
+    <tr><td><code>POST /api/auth/verify-code</code></td><td><code>{ email, token }</code></td><td><code>200 { ok: true, message }</code> • <code>400 invalid/expired</code></td><td>Tries OTP types <code>'email'</code> then <code>'signup'</code></td></tr>
+    <tr><td><code>POST /api/auth/resend</code></td><td><code>{ email }</code></td><td><code>200 { ok: true, message }</code> • <code>400</code> • <code>429 rate limit</code></td><td>Sends signup OTP targeting <code>/auth/confirm</code></td></tr>
+    <tr><td><code>POST /api/auth/logout</code></td><td>None (cookies)</td><td><code>200 { ok: true }</code></td><td>Signs out Supabase &amp; deletes <code>hope_session</code> cookie</td></tr>
+    <tr><td><code>GET /api/auth/me</code></td><td>Session cookies</td><td><code>200 { ok: true, user: { id, email, role, username } }</code> • <code>401 Unauthorized</code></td><td>Reads JWT claims → <code>getUser()</code> → <code>app_users</code> profile</td></tr>
+    <tr><td><code>GET /auth/confirm</code></td><td><code>?token_hash&amp;type</code> or <code>?code</code></td><td><code>302 Redirect</code> to <code>/?verified=1</code> or <code>/change-password?recovery=1</code> or <code>/login?error=verify_failed</code></td><td>Server-side OTP &amp; PKCE verification</td></tr>
+    <tr><td><code>GET /api/health/db</code></td><td>Optional <code>?fresh=1</code></td><td><code>200</code> or <code>503 { connected, status, engine, latencyMs, tables[] }</code></td><td>10s cache, 8s init / 5s query timeout, <code>no-store</code></td></tr>
+  </tbody>
+</table>
+
+<!-- ==================== 6. AUTHORIZATION ==================== -->
+<h2 id="sec-6"><span class="sec-num">06</span>Authorization &amp; Access Control</h2>
+<p>
+  Role resolution and permission checks are centralized in <code>src/lib/permissions.ts</code>. Every server component page, server action, and home widget evaluates permissions fail-closed.
+</p>
+<ul>
+  <li><strong>Three Tiers (<code>normalizeRole()</code>):</strong> <code>superadmin</code> (full access + <code>/audit</code> + Admin management), <code>admin</code> (all 6 core modules + <code>/users</code> for standard <code>User</code> accounts only), and <code>user</code> (fail-closed: must hold explicit rights in <code>USERRIGHTS</code>).</li>
+  <li><strong>36 Granular Rights (<code>MODULE_RIGHTS_MAP</code>):</strong> Distributed across 5 operational modules: <code>customer</code> (3), <code>products</code> (6), <code>human-resources</code> (13), <code>sales</code> (7), <code>reports</code> (7), plus <code>user-management</code> (0 right strings — restricted exclusively to Admin &amp; Superadmin).</li>
+  <li><strong>Evaluators:</strong> <code>canAccess(role, module, userRights)</code> returns <code>true</code> for Admin/Superadmin on all 6 modules, returns <code>false</code> for <code>user-management</code> on <code>User</code> role, and requires at least one right in <code>MODULE_RIGHTS_MAP[module]</code> for <code>User</code> accounts. <code>hasRight(role, userRights, right)</code> checks individual mutations. <code>canViewHomeKpis()</code> returns <code>getAccessibleModules().length &gt; 0</code> so newly signed-up accounts with zero granted rights do not view business revenue or staffing totals on Home.</li>
+  <li><strong>Multi-Layer Guards:</strong> (1) <code>src/middleware.ts</code> → <code>updateSession()</code> redirects unauthenticated requests to <code>/login</code>, signs out &amp; redirects <code>is_blocked</code> Supabase users to <code>/login?blocked=1</code>, and forwards signed-in users away from <code>/login</code> to <code>/</code>. (2) Every protected dashboard route calls <code>getCurrentUser()</code>, enforces <code>canAccess(...)</code> (or <code>normRole === 'superadmin'</code> on <code>/audit</code>), and redirects denied users to <code>/?denied=1</code>. (3) <code>validateUserManagementMutation()</code> in <code>src/lib/user-safety.ts</code> forbids standard users from mutating accounts, prevents Admins from touching Admins/Superadmins or promoting roles, prevents self-blocking/self-demotion, and protects the last active Superadmin.</li>
+</ul>
+<pre>// src/lib/permissions.ts — Fail-closed RBAC evaluation
+export function canAccess(role: string | null | undefined, module: ModuleName, userRights: string[] = []): boolean {
+  const normRole = normalizeRole(role);
+  if (normRole === 'superadmin' || normRole === 'admin') return true;
+  if (module === 'user-management') return false; // Strictly Admin+
+  const requiredRights = MODULE_RIGHTS_MAP[module] || [];
+  if (requiredRights.length === 0 || userRights.length === 0) return false;
+  return requiredRights.some((right) =&gt; userRights.includes(right));
+}
+
+export function canViewHomeKpis(role: string | null | undefined, userRights: string[] = []): boolean {
+  return getAccessibleModules(role, userRights).length &gt; 0;
+}</pre>
+
+<!-- ==================== 7. PER-MODULE REFERENCE ==================== -->
+<h2 id="sec-7" class="pb"><span class="sec-num">07</span>Per-Module Reference</h2>
+
+<div class="mod-card">
+  <div class="mod-head"><span class="mod-title">7.1 Sales &amp; Receipts</span><span class="mod-routes">/sales • /sales/new • /sales/[transNo] • /receipts/[orNo]</span></div>
+  <ul>
+    <li><strong>Components:</strong> <code>src/components/sales/SalesMainView.tsx</code>, <code>NewSaleModal.tsx</code>, <code>EditSaleModal.tsx</code>, <code>SaleDetailsModal.tsx</code>, <code>AddLineItemModal.tsx</code>, <code>EditLineItemModal.tsx</code>, <code>SaleRecordPaymentTrigger.tsx</code>, <code>SalesAuditModal.tsx</code>, <code>PrintButton.tsx</code>.</li>
+    <li><strong>Server Actions (<code>src/app/actions/sales.ts</code>):</strong> <code>createSaleAction</code> &amp; <code>createSaleHeaderAction</code> (<code>add_sale</code>), <code>updateSaleHeaderAction</code> (<code>edit_sale</code>), <code>deleteSaleAction</code> / <code>restoreSaleAction</code> (<code>delete_sale</code>), <code>addLineItemAction</code> (<code>add_sale_detail</code>), <code>updateLineItemAction</code> (<code>edit_sale_detail</code>), <code>deleteLineItemAction</code> / <code>restoreLineItemAction</code> (<code>delete_sale_detail</code>), <code>getPriceForProductDateAction</code> (reads effective price).</li>
+    <li><strong>Data Layer (<code>src/lib/data/sales.ts</code>):</strong> <code>getSalesPageData()</code>, <code>getSaleCreationLookups()</code>, <code>getSaleDetailData(transNo)</code>, <code>getReceiptDetail(orNo)</code>. Queries active headers, resolves line-item unit prices dynamically from <code>PRICEHIST</code>, attaches payments, and computes invoice balances.</li>
+    <li><strong>Business Rules:</strong> Zod verifies <code>YYYY-MM-DD</code> dates, active <code>custNo</code>/<code>empNo</code> FKs, and positive numeric quantities; <code>deleteSaleAction</code> blocks soft deletion when active <code>SALESDETAIL</code> or <code>PAYMENT</code> children remain (enforced in app logic + <code>trg_check_children()</code>).</li>
+  </ul>
+</div>
+
+<div class="mod-card">
+  <div class="mod-head"><span class="mod-title">7.2 Customers &amp; Payments</span><span class="mod-routes">/customers • /customers/[custNo]</span></div>
+  <ul>
+    <li><strong>Components:</strong> <code>src/components/customers/CustomersMainView.tsx</code>, <code>AddCustomerModal.tsx</code>, <code>EditCustomerModal.tsx</code>, <code>CustomerDetailPanel.tsx</code>, <code>RecordCustomerPaymentModal.tsx</code>.</li>
+    <li><strong>Server Actions (<code>src/app/actions/customers.ts</code>):</strong> <code>addCustomerAction</code> (<code>add_customer</code>), <code>updateCustomerAction</code> (<code>edit_customer</code>), <code>deleteCustomerAction</code> / <code>restoreCustomerAction</code> (<code>delete_customer</code>), <code>getCustomerDetailAction</code> (requires <code>customer</code> module access), <code>recordCustomerPaymentAction</code> (requires <code>add_sale</code> or <code>edit_sale</code> right).</li>
+    <li><strong>Data Layer (<code>src/lib/data/customers.ts</code>):</strong> <code>getCustomersPageData()</code>, <code>getCustomerDetailData(custNo)</code> computing per-sale billed vs paid totals, remaining balances, cumulative customer balance, and suggested <code>OR000XXX</code> number.</li>
+    <li><strong>Business Rules:</strong> <code>custNo &lt;= 5</code> chars, <code>custName &lt;= 20</code>, <code>address &lt;= 50</code>, <code>payterm IN ('COD','30D','45D')</code> (R-03/R-04); payments reject non-positive or &gt;2 decimal amounts (R-07), overpayments above remaining balance, future Manila dates, or <code>payDate &lt; salesDate</code> (R-06).</li>
+  </ul>
+</div>
+
+<div class="mod-card">
+  <div class="mod-head"><span class="mod-title">7.3 Products &amp; Price History</span><span class="mod-routes">/products • /products/[prodCode]</span></div>
+  <ul>
+    <li><strong>Components:</strong> <code>src/components/products/ProductsMainView.tsx</code>, <code>AddProductModal.tsx</code>, <code>EditProductModal.tsx</code>, <code>ProductDetailPanel.tsx</code>, <code>PriceHistoryModal.tsx</code>, <code>NewPriceModal.tsx</code>, <code>CorrectPriceModal.tsx</code>, <code>ProductPriceTrend.tsx</code>.</li>
+    <li><strong>Server Actions (<code>src/app/actions/products.ts</code>):</strong> <code>addProductAction</code> (<code>add_product</code>), <code>updateProductAction</code> (<code>edit_product</code>), <code>deleteProductAction</code> / <code>restoreProductAction</code> (<code>delete_product</code>), <code>addPriceAction</code> / <code>correctPriceAction</code> (<code>add_price</code> / price edit), <code>updatePriceAction</code> (<code>edit_price</code>), <code>deletePriceAction</code> / <code>restorePriceAction</code> (<code>delete_price</code>).</li>
+    <li><strong>Data Layer (<code>src/lib/data/products.ts</code>):</strong> <code>getProductsPageData()</code> joins active latest effective price (<code>effDate &lt;= CURRENT_DATE</code>) alongside full historical price timeline rows.</li>
+    <li><strong>Business Rules:</strong> <code>prodCode &lt;= 6</code> chars, <code>description &lt;= 30</code>, <code>unit IN ('pc','ea','mtr','pkg','ltr')</code>, <code>unitPrice &gt; 0</code>. Historical pricing allows future-dated scheduled rates without altering older invoices retroactively.</li>
+  </ul>
+</div>
+
+<div class="mod-card">
+  <div class="mod-head"><span class="mod-title">7.4 Human Resources</span><span class="mod-routes">/employees • /employees/[empNo] • /human-resources (redirect)</span></div>
+  <ul>
+    <li><strong>Components:</strong> <code>src/components/employees/EmployeesListView.tsx</code>, <code>EmployeeDetailView.tsx</code>, <code>AddEmployeeModal.tsx</code>, <code>EditEmployeeModal.tsx</code>, <code>SeparateEmployeeModal.tsx</code>, <code>JobHistoryModal.tsx</code>, <code>AddJobHistoryModal.tsx</code>, <code>EditJobHistoryModal.tsx</code>, <code>ManageJobsDeptsModal.tsx</code>, <code>AddJobModal.tsx</code>, <code>EditJobModal.tsx</code>, <code>AddDepartmentModal.tsx</code>, <code>EditDepartmentModal.tsx</code>, <code>HumanResourcesAuditModal.tsx</code>.</li>
+    <li><strong>Server Actions (<code>src/app/actions/employees.ts</code>):</strong> Employee CRUD (<code>add_employee</code>, <code>edit_employee</code>, <code>delete_employee</code>, plus <code>separateEmployeeAction</code>), Jobs (<code>add_job</code>, <code>edit_job</code>, <code>delete_job</code>), Departments (<code>add_department</code>, <code>edit_department</code>, <code>delete_department</code>), Job History (<code>add_job_history</code>, <code>edit_job_history</code>, <code>delete_job_history</code>).</li>
+    <li><strong>Data Layer (<code>src/lib/data/employees.ts</code>):</strong> <code>getHumanResourcesPageData()</code>, <code>getEmployeeDetailPageData(empNo)</code>, <code>getEmployeesDirectory()</code>, <code>calculateTenureText()</code>, and department/job lookup queries.</li>
+    <li><strong>Business Rules:</strong> <code>empNo</code> auto-increments via <code>MAX+1</code> zero-padded to 5 digits; <code>gender IN ('M','F')</code>; <code>validateUniqueEffDate()</code> (S3-DBA-02 in <code>src/lib/hr-validation.ts</code>) forbids two active <code>JOBHISTORY</code> rows for one employee on the same <code>effDate</code>; soft-deleting an employee logs audit entry and marks status inactive.</li>
+  </ul>
+</div>
+
+<div class="mod-card">
+  <div class="mod-head"><span class="mod-title">7.5 Reports, User Management &amp; Audit Log</span><span class="mod-routes">/reports • /users • /audit</span></div>
+  <ul>
+    <li><strong>Reports (<code>src/components/reports/ReportsMainView.tsx</code>, <code>actions/reports.ts</code>, <code>data/reports.ts</code>):</strong> 7 tabs guarded per tab (<code>report_*</code> rights). Four dynamic tabs run via Server Actions (<code>fetchTopCustomersAction</code>, <code>fetchTopProductsAction</code>, <code>fetchTopSalesAction</code>, <code>fetchEmployeeJobHistoryAction</code>); three static lists load server-side on render.</li>
+    <li><strong>User Management (<code>src/components/users/UserManagementView.tsx</code>, <code>AddUserModal.tsx</code>, <code>EditUserModal.tsx</code>, <code>RightsModal.tsx</code>, <code>ResetPasswordModal.tsx</code>, <code>lib/auth-db.ts</code>):</strong> Queries <code>public.app_users LEFT JOIN employee</code> + <code>USERRIGHTS</code>. Hides Superadmins from Admin callers. Supports account provisioning (<code>createSupabaseAdminClient().auth.admin.createUser</code>), role/name edits, 1:1 <code>empno</code> linking (<code>validateEmpnoLink()</code>), block toggling (<code>toggleBlockUserAction</code>), password recovery links / forced resets, and 36-right edits.</li>
+    <li><strong>Audit Log (<code>src/components/audit/AuditView.tsx</code>, <code>app/(dashboard)/audit/page.tsx</code>, <code>lib/audit.ts</code>):</strong> Strictly Superadmin-only. Validates URL query parameters (<code>validateAuditFilters()</code>) and paginates <code>audit_log</code> with JSON diff inspection.</li>
+  </ul>
+</div>
+
+<!-- ==================== 8. KEY ALGORITHMS & DISCREPANCIES ==================== -->
+<h2 id="sec-8" class="pb"><span class="sec-num">08</span>Key Algorithms, SQL Queries &amp; Discrepancy Audit</h2>
+
+<h3>8.1 Historical Unit Price Resolution</h3>
+<p>Every invoice line item and revenue report calculates unit prices as of the transaction's <code>salesDate</code> rather than using the product's newest future or current price:</p>
+<pre>-- Correlated SQL lookup (used across src/lib/data/sales.ts &amp; src/lib/data/reports.ts)
+SELECT ph.unitPrice
+FROM PRICEHIST ph
+WHERE ph.prodCode = sd.prodCode
+  AND ph.effDate &lt;= s.salesDate
+  AND ph.is_deleted = 0
+ORDER BY ph.effDate DESC
+LIMIT 1;</pre>
+<pre>// Pure TypeScript mirror tested in tests/unit/sales-price-lookup.test.ts (src/lib/sales-pricing.ts)
+export function resolveHistoricalUnitPrice(prices: PriceEntryLike[], salesDate: string): number {
+  const targetDate = String(salesDate || '').trim().slice(0, 10);
+  if (!targetDate) return 0;
+  let bestDate = '', bestPrice = 0;
+  for (const row of prices) {
+    if (row.isDeleted) continue;
+    const eff = String(row.effDate || '').trim().slice(0, 10);
+    if (!eff || eff &gt; targetDate) continue;
+    if (!bestDate || eff &gt;= bestDate) { bestDate = eff; bestPrice = Number(row.unitPrice || 0); }
+  }
+  return bestPrice;
+}</pre>
+
+<h3>8.2 Sale Balance Computation, Auto-OR &amp; Payment Rules</h3>
+<pre>// src/lib/payment-balance.ts — excludes soft-deleted PAYMENT rows and enforces 2-decimal precision
+export function computeSaleBalance(saleTotal: number, payments: PaymentAmountLike[]): SaleBalanceResult {
+  const billed = roundCurrency(saleTotal);
+  const paid = roundCurrency(
+    (payments || []).filter((p) =&gt; !p.isDeleted).reduce((sum, p) =&gt; sum + (Number(p.amount) || 0), 0)
+  );
+  const remaining = roundCurrency(Math.max(0, billed - paid));
+  return { saleTotal: billed, totalPaid: paid, remainingBalance: remaining, isPaidInFull: remaining &lt;= 0.005 };
+}
+
+export function validatePaymentSubmission(input: ValidatePaymentInput): { valid: boolean; error?: string } {
+  if (input.saleIsDeleted) return { valid: false, error: 'Cannot record a payment against a deleted sales transaction.' };
+  const amount = Number(input.amount);
+  if (isNaN(amount) || amount &lt;= 0) return { valid: false, error: 'Payment amount must be greater than zero (R-07).' };
+  const remaining = roundCurrency(input.remainingBalance);
+  if (remaining &lt;= 0) return { valid: false, error: 'This sales transaction is already paid in full.' };
+  if (amount &gt; remaining + 0.005) return { valid: false, error: `Payment amount exceeds remaining transaction balance ($${remaining.toFixed(2)}).` };
+  if (input.salesDate &amp;&amp; input.payDate &lt; input.salesDate) return { valid: false, error: `Payment date must be on or after ${input.salesDate} (R-06).` };
+  if (input.todayManila &amp;&amp; input.payDate &gt; input.todayManila) return { valid: false, error: 'Payment date cannot be in the future (R-06).' };
+  return { valid: true };
+}</pre>
+
+<h3>8.3 Auto-Numbered Identifiers</h3>
+<pre>-- Next Sales Transaction (src/app/actions/sales.ts) -&gt; TR000126
+SELECT COALESCE(MAX(CAST(SUBSTR(transNo, 3) AS INTEGER)), 0) + 1 AS nextNum FROM SALES;
+
+// Next Official Receipt (src/lib/payment-balance.ts) -&gt; OR000166
+export function suggestNextOrNo(existingOrNos: Array&lt;string | null | undefined&gt;): string {
+  let maxNum = 0;
+  for (const raw of existingOrNos) {
+    const match = String(raw || '').trim().match(/(\d+)$/);
+    if (match) { const n = parseInt(match[1], 10); if (!isNaN(n) &amp;&amp; n &gt; maxNum) maxNum = n; }
+  }
+  return `OR${String(maxNum + 1).padStart(6, '0')}`;
+}</pre>
+<table>
+  <thead><tr><th>Entity / Prefix</th><th>Observed Generation Formula</th><th>Source Location</th><th>Live Example</th></tr></thead>
+  <tbody>
+    <tr><td>Sales Header (<code>TR000126</code>)</td><td><code>MAX(CAST(SUBSTR(transNo, 3) AS INTEGER)) + 1</code> formatted <code>TR</code> + 6 digits</td><td><code>src/app/actions/sales.ts</code></td><td><code>TR000126</code></td></tr>
+    <tr><td>Official Receipt (<code>OR000166</code>)</td><td><code>suggestNextOrNo()</code> parses trailing digits across top 50 <code>PAYMENT</code> rows + 1</td><td><code>src/lib/payment-balance.ts</code></td><td><code>OR000166</code></td></tr>
+    <tr><td>Customer (<code>C0084</code>)</td><td>Regex <code>/^C(\d+)$/i</code> max across customers + 1, padded to 4 digits</td><td><code>src/lib/data/customers.ts</code></td><td><code>C0084</code></td></tr>
+    <tr><td>Employee (<code>00070</code> vs <code>+1</code>)</td><td><em>UI preview:</em> <code>maxEmpInt + 2</code> (<code>employees.ts</code>); <em>Actual insert:</em> <code>MAX(CAST(empNo AS INT)) + 1</code></td><td><code>lib/data/employees.ts</code> vs <code>actions/employees.ts</code></td><td><code>00070</code> / <code>00069</code></td></tr>
+  </tbody>
+</table>
+
+<h3>8.4 Resolved Discrepancies Between Old Documentation, Code &amp; Live Site</h3>
+<table>
+  <thead><tr><th>Discrepancy Observed</th><th>Root Cause in Verified Code</th><th>Resolution Applied in Docs</th></tr></thead>
+  <tbody>
+    <tr><td>Home shows <strong>30 active of 35 staff</strong>, while HR shows <strong>37 registered (30 active · 7 inactive)</strong>.</td><td><code>getHomeSummary()</code> (<code>lib/data/home.ts</code>) filters <code>EMPLOYEE WHERE is_deleted = 0</code> (35 = 30 active + 5 separated); <code>getHumanResourcesPageData()</code> (<code>lib/data/employees.ts</code>) omits <code>WHERE is_deleted = 0</code> (37 includes 2 soft-deleted records).</td><td>User Guide explains inactive includes separated &amp; archived staff; Tech Ref documents exact filter difference.</td></tr>
+    <tr><td>Home Total Sales (<strong>$689,047.91 / 125 txns</strong>) exceeds Sales Stats Bar (<strong>$688,993.47 across 124 active · 1 inactive</strong>).</td><td><code>getHomeSummary()</code> queries SQL view <code>v_sales_summary</code>, which does <em>not</em> filter <code>is_deleted = 0</code> (125 rows including 1 deleted $54.44 sale); <code>getSalesPageData()</code> zeros deleted transactions.</td><td>Reconciled exactly; view vs active-table SQL documented in Sections 4, 8, and 14.</td></tr>
+    <tr><td>Seed count (<strong>928 rows</strong>) differs from live production (<strong>1,029 rows</strong>).</td><td><code>npm run db:verify</code> validates local canonical <code>hope.db</code> (928 seed rows); live Supabase DB holds test-validated additions (e.g., Customer 82→83, Employee 32→37, Sales 124→125).</td><td>Both counts explicitly distinguished by environment (Seed 928 vs Live 1,029).</td></tr>
+    <tr><td>Old PDF claimed credit-term cards on Customers / price-schedule count on Products Stats Bar.</td><td>Live Customers Stats Bar renders active/inactive totals (83 / 0); Products renders product active/inactive (59 / 0); 81 <code>PRICEHIST</code> rows appear inside the DB Diagnostics popover.</td><td>Corrected text and paired with real live screenshots.</td></tr>
+    <tr><td>Footer text on <code>/forgot-password</code> vs rest of site.</td><td>Live <code>/forgot-password</code> renders legacy <code>Hope, Inc. ERP • Supabase Email Authentication</code>; <code>/landing</code> &amp; <code>/login</code> show <code>ElectronDB ERP • Hope, Inc.</code>; Dashboard footer shows <code>ElectronDB • Operations &amp; Monitoring System</code>.</td><td>Recorded in Known UI Polish Items (Section 14).</td></tr>
+  </tbody>
+</table>
+
+<!-- ==================== 9. AUDIT LOGGING ENGINE ==================== -->
+<h2 id="sec-9" class="pb"><span class="sec-num">09</span>Audit Logging Engine</h2>
+<p>
+  Every mutation across operational tables and user management is recorded in <code>audit_log</code> through PostgreSQL triggers and application-level audit inserts, guaranteeing before/after traceability.
+</p>
+<ul>
+  <li><strong>11 Audited Tables (<code>VALID_AUDIT_TABLES</code> in <code>src/lib/audit-types.ts</code>):</strong> <code>CUSTOMER</code>, <code>PRODUCT</code>, <code>PRICEHIST</code>, <code>EMPLOYEE</code>, <code>JOB</code>, <code>DEPARTMENT</code>, <code>JOBHISTORY</code>, <code>SALES</code>, <code>SALESDETAIL</code>, <code>PAYMENT</code>, plus <code>app_users</code>.</li>
+  <li><strong>Actor Propagation (<code>src/lib/hope-db-actor.ts</code> &amp; <code>hope-db.ts</code>):</strong> Server mutations calling <code>db.withActor(actor, fn)</code> execute <code>BEGIN</code>, run <code>SELECT set_config('app.username', $1, true)</code>, execute the parameterized DML, and <code>COMMIT</code>. Trigger function <code>audit_user()</code> resolves <code>app.username</code> before falling back to <code>session_user</code>.</li>
+  <li><strong>Trigger Mechanics:</strong> On the 10 ERD tables, <code>trg_audit_log()</code> compares <code>to_jsonb(OLD) - 'stamp'</code> with <code>to_jsonb(NEW) - 'stamp'</code> to ignore no-op updates, maps <code>is_deleted</code> transitions to <code>DELETE</code> or <code>RESTORE</code>, and writes full row JSONB payloads. On <code>public.app_users</code>, Migration 23 + Migration 27's <code>trg_audit_app_users()</code> logs sparse JSON diffs whenever <code>role</code>, <code>full_name</code>, <code>empno</code>, or <code>is_blocked</code> changes.</li>
+  <li><strong>Rights &amp; Action-Level Logging:</strong> In <code>src/lib/auth-db.ts</code>, <code>updateUserRights()</code> computes <code>calculateRightsDiff(oldRights, newRights)</code> and writes an <code>app_users</code> <code>EDIT</code> record containing <code>added_rights</code> and <code>removed_rights</code>. Server actions also call non-blocking <code>insertAuditLog()</code> on SQLite runs.</li>
+  <li><strong>Immutability &amp; Viewer Query (<code>src/lib/audit.ts</code>):</strong> Triggers <code>audit_log_protect_row</code> and <code>audit_log_protect_truncate</code> reject any <code>UPDATE</code>, <code>DELETE</code>, or <code>TRUNCATE</code> on <code>audit_log</code>. The <code>/audit</code> page defaults to the last 30 days, validates table/action enums, binds <code>ILIKE</code> parameters safely, limits page size to 10–100 (default 50), and renders timestamps in <code>Asia/Manila</code>.</li>
+</ul>
+<pre>// src/lib/hope-db-actor.ts — propagates actor identity into Postgres transaction-local config
+export async function executeWithActorOnPgClient&lt;T&gt;(
+  client: PgClientLike, actor: string, fn: (runQuery: any) =&gt; Promise&lt;T&gt;
+): Promise&lt;T&gt; {
+  const cleanActor = String(actor || 'system').trim() || 'system';
+  await client.query('BEGIN');
+  try {
+    await client.query("SELECT set_config('app.username', $1, true)", [cleanActor]);
+    const result = await fn((sql: string, params?: any[]) =&gt; client.query(sql, params));
+    await client.query('COMMIT');
+    return result;
+  } catch (err) {
+    try { await client.query('ROLLBACK'); } catch {}
+    throw err;
+  }
+}</pre>
+<pre>-- database/hope_erd_master_setup.sql — Core trigger ignoring stamp-only edits and enforcing append-only audit_log
+IF (to_jsonb(OLD) - 'stamp') = (to_jsonb(NEW) - 'stamp') THEN
+  RETURN NULL; -- no meaningful column diff
+END IF;
+v_action := CASE
+  WHEN NOT OLD.is_deleted AND NEW.is_deleted THEN 'DELETE'
+  WHEN OLD.is_deleted AND NOT NEW.is_deleted THEN 'RESTORE'
+  ELSE 'EDIT'
+END;
+INSERT INTO audit_log (table_name, action, record_key, old_values, new_values, action_by)
+VALUES (TG_TABLE_NAME, v_action, v_key, to_jsonb(OLD), to_jsonb(NEW), audit_user());</pre>
+
+<!-- ==================== 10. DASHBOARD & HEALTH CHECK ==================== -->
+<h2 id="sec-10" class="pb"><span class="sec-num">10</span>Dashboard KPIs &amp; Health Check</h2>
+<p>
+  Home KPIs and live diagnostics are orchestrated by <code>src/lib/data/home.ts</code> and <code>src/lib/db-health.ts</code>:
+</p>
+<ul>
+  <li><strong><code>GET /api/health/db</code> (<code>runtime = 'nodejs'</code>, <code>dynamic = 'force-dynamic'</code>):</strong> Invokes <code>checkDatabaseHealth(forceFresh)</code> with a 10-second in-memory cache (2 seconds on failure unless <code>?fresh=1</code> is passed), an 8-second initialization timeout, a 5-second query timeout, a <code>SELECT 1 as ping</code> latency measurement, and a table scan via <code>pg_tables</code> (PostgreSQL) or <code>sqlite_master</code> (SQLite/Turso). Returns HTTP <code>200</code> when connected or <code>503</code> (<code>Cache-Control: no-store</code>) on degraded/disconnected state, never leaking credentials.</li>
+  <li><strong><code>GET /api/keepalive</code>:</strong> Vercel cron target running <code>SELECT 1 as alive</code> daily at 00:00 UTC to keep free-tier Postgres/Supabase active.</li>
+  <li><strong>KPI Queries (<code>getHomeSummary()</code>):</strong> Executes parallel queries on <code>v_sales_summary</code> (total sales &amp; txn count), <code>PAYMENT WHERE is_deleted = 0</code> (total payments &amp; OR count), <code>EMPLOYEE WHERE is_deleted = 0</code> (active vs separated counts), and <code>CUSTOMER WHERE is_deleted = 0</code>, plus detail drill-down lists for the 4 Home KPI modal panels.</li>
+  <li><strong>Permission Gate (<code>HomeMainView.tsx</code>):</strong> When <code>canViewHomeKpis(user.role, user.rights)</code> is <code>false</code> (e.g., newly registered self-service user), <code>HomeMainView</code> suppresses the Live Monitoring Statistics KPI grid and displays the <code>ProjectTeamCard</code> + role-restricted notice instead.</li>
+</ul>
+
+<!-- ==================== 11. REPORTS ==================== -->
+<h2 id="sec-11"><span class="sec-num">11</span>Reports &amp; Currency Formatting</h2>
+<p><code>src/lib/data/reports.ts</code> backs the 7 analytical report tabs in <code>/reports</code>:</p>
+<table>
+  <thead><tr><th>Tab / Data Function</th><th>Required Right</th><th>Parameters</th><th>Primary Tables &amp; Logic</th></tr></thead>
+  <tbody>
+    <tr><td>1. Top Customers (<code>getTopCustomers</code>)</td><td><code>report_top_customers</code></td><td><code>fromDate</code>, <code>toDate</code>, <code>topN</code></td><td><code>SALES JOIN CUSTOMER JOIN SALESDETAIL</code> + active <code>PRICEHIST</code> lookup; grouped &amp; sorted <code>DESC</code></td></tr>
+    <tr><td>2. Product Master List (<code>getProductMasterList</code>)</td><td><code>report_product_master</code></td><td>—</td><td>Active <code>PRODUCT</code> rows + latest <code>PRICEHIST</code> where <code>effDate &lt;= CURRENT_DATE</code></td></tr>
+    <tr><td>3. Top Products (<code>getTopProducts</code>)</td><td><code>report_top_products</code></td><td><code>fromDate</code>, <code>toDate</code>, <code>topN</code></td><td><code>SALESDETAIL JOIN SALES JOIN PRODUCT</code> summing <code>qtySold</code> &amp; historical revenue</td></tr>
+    <tr><td>4. Active Employees (<code>getActiveEmployees</code>)</td><td><code>report_active_employees</code></td><td>—</td><td><code>EMPLOYEE WHERE sepDate IS NULL AND is_deleted = 0 ORDER BY empNo</code></td></tr>
+    <tr><td>5. All Employees (<code>getAllEmployeesReport</code>)</td><td><code>report_all_employees</code></td><td>—</td><td>All <code>EMPLOYEE</code> rows computing <code>Inactive</code> if <code>sepDate</code> set or <code>is_deleted = 1</code></td></tr>
+    <tr><td>6. Employee Job History (<code>getEmployeeJobHistoryReport</code>)</td><td><code>report_employee_job_history</code></td><td><code>empNo</code></td><td><code>JOBHISTORY JOIN JOB JOIN DEPARTMENT WHERE jh.is_deleted = 0 ORDER BY effDate DESC</code></td></tr>
+    <tr><td>7. Top Sales (<code>getTopSales</code>)</td><td><code>report_top_sales</code></td><td><code>fromDate</code>, <code>toDate</code>, <code>topN</code></td><td><code>SALES JOIN CUSTOMER JOIN EMPLOYEE JOIN SALESDETAIL</code> + historical price total</td></tr>
+  </tbody>
+</table>
+<div class="callout sec">
+  <div class="callout-title">Unified Currency Standard: US Dollars ($) Matching Canonical hope.db</div>
+  Every module (<code>Home</code>, <code>Sales</code>, <code>Invoices</code>, <code>Customers</code>, <code>Receipts</code>, <code>Products</code>, <code>HR</code>, and <code>Reports</code>) formats monetary totals and salaries in <strong>US Dollars ($)</strong> via <code>formatUSD()</code> in <code>src/lib/utils.ts</code>, <code>BRAND.currency</code> in <code>src/lib/brand.ts</code>, and <code>en-US</code> <code>USD</code> formatters in <code>src/lib/data/home.ts</code> and <code>src/lib/data/reports.ts</code>, matching the canonical <code>hope.db</code> dataset (verified by <code>tests/unit/reports-format.test.ts</code>).
+</div>
+<pre>-- Example: getTopCustomers &amp; getEmployeeJobHistoryReport (src/lib/data/reports.ts)
+SELECT c.custNo, c.custName,
+  SUM(sd.quantity * (
+    SELECT ph.unitPrice FROM PRICEHIST ph
+    WHERE ph.prodCode = sd.prodCode AND ph.effDate &lt;= s.salesDate AND ph.is_deleted = 0
+    ORDER BY ph.effDate DESC LIMIT 1
+  )) AS totalSales
+FROM SALES s JOIN CUSTOMER c ON c.custNo = s.custNo JOIN SALESDETAIL sd ON sd.transNo = s.transNo
+WHERE s.is_deleted = 0 AND sd.is_deleted = 0 AND s.salesDate BETWEEN ? AND ?
+GROUP BY c.custNo, c.custName HAVING SUM(...) &gt; 0 ORDER BY totalSales DESC LIMIT ?;</pre>
+
+<!-- ==================== 12. ENVIRONMENT & DEPLOYMENT ==================== -->
+<h2 id="sec-12"><span class="sec-num">12</span>Environment &amp; Deployment</h2>
+<p>All environment variable names referenced across <code>.env.example</code>, <code>src/</code>, and <code>scripts/</code> (values redacted with placeholders):</p>
+<table>
+  <thead><tr><th>Variable Name</th><th>Used By</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td><code>NEXT_PUBLIC_SUPABASE_URL</code>, <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>, <code>NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code></td><td><code>src/lib/supabase/*</code>, middleware</td><td>Client &amp; SSR Supabase Auth project URL and public key</td></tr>
+    <tr><td><code>SUPABASE_SERVICE_ROLE_KEY</code></td><td><code>src/lib/supabase/admin.ts</code></td><td>Server-only Admin API calls (<code>admin.createUser</code>, user password resets)</td></tr>
+    <tr><td><code>DATABASE_URL</code></td><td><code>src/lib/hope-db.ts</code>, <code>scripts/*</code></td><td>Direct PostgreSQL connection string (<code>&lt;postgres-uri&gt;</code>); enables read-write mode</td></tr>
+    <tr><td><code>AUTH_SECRET</code>, <code>SESSION_SECRET</code></td><td><code>src/lib/auth-session.ts</code></td><td>HMAC-SHA256 signing secret for legacy <code>hope_session</code> cookies</td></tr>
+    <tr><td><code>NEXT_PUBLIC_SITE_URL</code>, <code>NEXT_PUBLIC_APP_URL</code>, <code>NEXT_PUBLIC_APP_NAME</code></td><td>Auth routes, <code>brand.ts</code></td><td>Canonical base origin for email confirmation redirects &amp; app brand text</td></tr>
+    <tr><td><code>DEV_ADMIN_EMAIL</code>, <code>DEV_ADMIN_PASSWORD_HASH</code>, <code>SEED_LEGACY_USERS</code></td><td><code>src/lib/auth-db.ts</code></td><td>Optional local/demo break-glass admin seeding flags (<code>SEED_LEGACY_USERS=true</code>)</td></tr>
+    <tr><td><code>TURSO_DATABASE_URL</code>, <code>TURSO_AUTH_TOKEN</code>, <code>NEXT_PUBLIC_IS_READONLY</code></td><td><code>hope-db.ts</code>, <code>is-readonly.ts</code></td><td>Optional Turso cloud fallback &amp; UI read-only mode toggle</td></tr>
+    <tr><td><code>PLAYWRIGHT_BASE_URL</code>, <code>ALLOW_PROD_TEST</code>, <code>PROD_SUPABASE_REF</code></td><td>Playwright &amp; Vitest setup</td><td>Target URL for E2E runs and production DB mutation safety guard</td></tr>
+  </tbody>
+</table>
+<p>
+  <strong>Local Setup &amp; Build Commands:</strong> Run <code>npm install</code>, copy <code>.env.example</code> to <code>.env.local</code>, and start locally with <code>npm run dev</code>. When <code>DATABASE_URL</code> and Turso vars are absent locally, <code>hope-db.ts</code> copies <code>hope.db</code> to <code>hope.work.db</code> so edits never mutate the seed file. Production builds run <code>npm run build</code> (<code>next build</code>) and deploy on Vercel (<code>sin1</code>).
+</p>
+<table>
+  <thead><tr><th>Command / Script</th><th>Underlying Action</th><th>Usage Notes</th></tr></thead>
+  <tbody>
+    <tr><td><code>npm run dev</code> / <code>build</code> / <code>start</code></td><td><code>next dev</code> / <code>next build</code> / <code>next start</code></td><td>Local Next.js 15 server, production bundle &amp; runner</td></tr>
+    <tr><td><code>npm test</code> / <code>test:e2e</code></td><td><code>vitest run</code> / <code>playwright test</code></td><td>Unit regression checks &amp; Chromium route protection specs</td></tr>
+    <tr><td><code>npm run db:verify</code></td><td><code>node scripts/verify-db.mjs</code></td><td>Pings SQLite <code>hope.db</code> &amp; verifies all 10 tables / 928 seed rows</td></tr>
+    <tr><td><code>npm run demo:reset</code> / <code>backup</code></td><td><code>reset-demo.mjs</code> / <code>export-backup.mjs</code></td><td>Restores Postgres/SQLite demo baseline &amp; exports backups</td></tr>
+  </tbody>
+</table>
+
+<!-- ==================== 13. TESTING & VERIFICATION ==================== -->
+<h2 id="sec-13" class="pb"><span class="sec-num">13</span>Testing &amp; Verification Suite</h2>
+<p>
+  Verification spans Vitest unit suites (<code>npm test</code>), Playwright browser smoke tests (<code>npm run test:e2e</code>), and Node CLI scripts (<code>scripts/</code>). Running <code>npm test</code> on December 7, 2026 passed 100%:
+</p>
+<ul>
+  <li><strong>Vitest Unit Suite (<code>npm test</code> → 16 files, 78 tests passed in 2.05s):</strong> <code>audit-filters.test.ts</code> (8), <code>auth-session.test.ts</code> (4), <code>blocked-user.test.ts</code> (3), <code>empno-linking.test.ts</code> (8), <code>home-kpis.test.ts</code> (1), <code>home-permission-gate.test.ts</code> (4), <code>hr-validation.test.ts</code> (3), <code>payment-balance.test.ts</code> (4), <code>permissions.test.ts</code> (13), <code>regression-fixes.test.ts</code> (3), <code>reports-format.test.ts</code> (4), <code>rights-diff.test.ts</code> (7), <code>sales-price-lookup.test.ts</code> (5), <code>user-safety.test.ts</code> (5), <code>validation.test.ts</code> (4), <code>with-actor.test.ts</code> (2). Global guard <code>tests/setup/guard-env.ts</code> refuses test runs pointed at production unless <code>ALLOW_PROD_TEST</code> is explicitly set.</li>
+  <li><strong>Playwright E2E Smoke (<code>e2e/auth-smoke.spec.ts</code> — 7 specs via <code>npm run test:e2e</code>):</strong> Verifies login page branding, redirect of unauthenticated requests on <code>/users</code>, <code>/audit</code>, <code>/receipts/OR000165</code>, and <code>/employees/00001</code> to <code>/login</code>, Register tab password guidance, and <code>?blocked=1</code> banner rendering.</li>
+  <li><strong>Operational &amp; Migration Scripts (<code>scripts/</code>):</strong> <code>verify-db.mjs</code> (<code>npm run db:verify</code>: verified 10/10 tables, 928 seed rows on <code>hope.db</code> in 6.52 ms), <code>verify-stage2.mjs</code> (rights audit diffs), <code>verify-stage3.mjs</code> (audit viewer queries), <code>verify-stage4.mjs</code> (<code>app_users.empno</code> link integrity), <code>verify-wave3.mjs</code> (blocked users), <code>reset-demo.mjs</code> &amp; <code>export-backup.mjs</code>.</li>
+</ul>
+
+<!-- ==================== 14. DESIGN DECISIONS & LIMITATIONS ==================== -->
+<h2 id="sec-14"><span class="sec-num">14</span>Design Decisions &amp; Known Limitations</h2>
+<ul>
+  <li><strong>Dual Identity Bridge (<code>app_users</code> + <code>USERS</code>/<code>USERRIGHTS</code>):</strong> Authentication lives in Supabase Auth + <code>public.app_users</code>, while the 36 module permissions remain stored in <code>USERRIGHTS</code>. <code>updateUserRights()</code> automatically ensures a mirrored row in <code>USERS</code> so FK constraints never break in PostgreSQL.</li>
+  <li><strong>View Soft-Delete Exclusion Gap:</strong> Database views <code>v_sales_summary</code> and <code>v_product_overview</code> omit <code>WHERE is_deleted = 0</code> filters; module list queries bypass those views and filter base tables directly, leaving a minor $54.44 / 1-txn discrepancy against Home KPI totals.</li>
+  <li><strong>HR Total Counter &amp; Preview ID Anomaly:</strong> <code>getHumanResourcesPageData()</code> loads soft-deleted employees into the table count (37 total) and sets <code>nextSuggestedEmpNo = maxEmpInt + 2</code> (00070), while <code>addEmployeeAction</code> inserts <code>MAX + 1</code> (00069).</li>
+  <li><strong>Read-Only Bundled Fallback &amp; Legacy UI Strings:</strong> Deploying without <code>DATABASE_URL</code> or Turso runs read-only against <code>hope.db</code>; <code>/forgot-password</code> retains the older <code>Hope, Inc. ERP • Supabase Email Authentication</code> footer string unlike <code>/landing</code> and <code>/login</code>.</li>
+</ul>
+
+<!-- ==================== 15. APPENDIX ==================== -->
+<h2 id="sec-15" class="pb"><span class="sec-num">15</span>Appendix: Routes, APIs &amp; 36-Right Matrix</h2>
+
+<h3>15.1 Application Routes &amp; API Handlers</h3>
+<table>
+  <thead><tr><th>Route / Endpoint</th><th>Type &amp; Method</th><th>Access Gate / Behavior</th></tr></thead>
+  <tbody>
+    <tr><td><code>/</code> (and <code>/dashboard</code> → <code>/</code>)</td><td>RSC Page</td><td>Signed-in users; KPIs require <code>canViewHomeKpis()</code> (&gt;=1 module right)</td></tr>
+    <tr><td><code>/landing</code>, <code>/login</code>, <code>/forgot-password</code>, <code>/change-password</code></td><td>Public / Auth UI</td><td>Middleware skips session redirect on public routes; recovery/forced reset uses <code>/change-password</code></td></tr>
+    <tr><td><code>/sales</code>, <code>/sales/new</code>, <code>/sales/[transNo]</code>, <code>/receipts/[orNo]</code></td><td>RSC Pages</td><td><code>canAccess(..., 'sales')</code> (or <code>customer</code>/<code>sales</code> on receipts); <code>/sales/new</code> redirects to <code>/sales</code></td></tr>
+    <tr><td><code>/customers</code>, <code>/customers/[custNo]</code></td><td>RSC Pages</td><td><code>canAccess(..., 'customer')</code>; detail route redirects to drawer URL</td></tr>
+    <tr><td><code>/products</code>, <code>/products/[prodCode]</code></td><td>RSC Pages</td><td><code>canAccess(..., 'products')</code>; detail route redirects to drawer URL</td></tr>
+    <tr><td><code>/employees</code>, <code>/employees/[empNo]</code>, <code>/human-resources</code></td><td>RSC Pages</td><td><code>canAccess(..., 'human-resources')</code>; <code>/human-resources</code> redirects to <code>/employees</code></td></tr>
+    <tr><td><code>/reports</code></td><td>RSC Page</td><td><code>canAccess(..., 'reports')</code> + per-tab right checks</td></tr>
+    <tr><td><code>/users</code>, <code>/user-management</code></td><td>RSC Page</td><td><code>Superadmin</code> or <code>Admin</code> only; <code>/user-management</code> redirects to <code>/users</code></td></tr>
+    <tr><td><code>/audit</code></td><td>RSC Page</td><td><code>Superadmin</code> only (<code>normalizeRole === 'superadmin'</code>); denies Admin &amp; User</td></tr>
+    <tr><td><code>/api/auth/login</code>, <code>register</code>, <code>verify-code</code>, <code>resend</code>, <code>logout</code></td><td><code>POST</code> API</td><td>Supabase Auth + local fallback cookie session lifecycle handlers</td></tr>
+    <tr><td><code>/api/auth/me</code>, <code>/api/health/db</code>, <code>/api/keepalive</code></td><td><code>GET</code> API</td><td>Session introspection (401/200), DB health telemetry (200/503), cron ping</td></tr>
+    <tr><td><code>/auth/confirm</code>, <code>/auth/callback</code></td><td><code>GET</code> Route</td><td>Supabase OTP hash &amp; OAuth/PKCE code exchange redirecting to <code>/?verified=1</code></td></tr>
+  </tbody>
+</table>
+
+<h3>15.2 Complete 36 Granular Rights Catalog</h3>
+<table>
+  <thead><tr><th style="width:18%">Module (<code>ModuleName</code>)</th><th style="width:10%">Count</th><th style="width:72%">Exact Canonical Right Identifiers (<code>MODULE_RIGHTS_MAP</code>)</th></tr></thead>
+  <tbody>
+    <tr><td><code>customer</code></td><td>3</td><td><code>add_customer</code>*, <code>edit_customer</code>*, <code>delete_customer</code></td></tr>
+    <tr><td><code>products</code></td><td>6</td><td><code>add_product</code>*, <code>edit_product</code>*, <code>delete_product</code>, <code>add_price</code>, <code>edit_price</code>, <code>delete_price</code></td></tr>
+    <tr><td><code>human-resources</code></td><td>13</td><td><code>add_job</code>, <code>edit_job</code>, <code>delete_job</code>, <code>add_department</code>, <code>edit_department</code>, <code>delete_department</code>, <code>add_employee</code>, <code>edit_employee</code>, <code>delete_employee</code>, <code>view_job_history</code>, <code>add_job_history</code>, <code>edit_job_history</code>, <code>delete_job_history</code></td></tr>
+    <tr><td><code>sales</code></td><td>7</td><td><code>add_sale</code>, <code>edit_sale</code>, <code>delete_sale</code>, <code>view_sale_details</code>*, <code>add_sale_detail</code>, <code>edit_sale_detail</code>*, <code>delete_sale_detail</code></td></tr>
+    <tr><td><code>reports</code></td><td>7</td><td><code>report_top_customers</code>*, <code>report_product_master</code>*, <code>report_top_products</code>*, <code>report_active_employees</code>, <code>report_all_employees</code>, <code>report_employee_job_history</code>, <code>report_top_sales</code></td></tr>
+    <tr><td><code>user-management</code></td><td>0 (Role)</td><td><em>Superadmin &amp; Admin only</em> — no granular rights unlock this module for <code>User</code> accounts</td></tr>
+  </tbody>
+</table>
+<p style="font-size: 7.6pt; color: #475569; margin-top: 2px;">
+  * Asterisk indicates the <strong>9 default rights</strong> assigned when an administrator provisions a standard <code>User</code> account via <code>adminCreateUser()</code> in <code>src/lib/auth-db.ts</code>. Self-registered accounts start with <strong>0 rights</strong> until granted in <code>/users</code>.
+</p>
+
+</body>
+</html>

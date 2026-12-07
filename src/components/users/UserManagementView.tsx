@@ -86,7 +86,7 @@ export function UserManagementView({ initialUsers, currentUserRole, currentUserI
           <button
             type="button"
             onClick={() => setIsAddUserOpen(true)}
-            className="px-3.5 py-1.5 text-xs font-medium rounded-md bg-[#001A2B] hover:bg-[#00263E] text-white shadow-xs flex items-center gap-1.5 cursor-pointer self-start sm:self-auto transition-colors"
+            className="px-3.5 py-1.5 text-xs font-medium rounded-md bg-[#001A2B] hover:bg-[#00263E] text-white dark:bg-primary-bg dark:hover:bg-[#EFE2C4] dark:active:bg-[#E4D3AE] dark:text-primary-fg border border-transparent dark:border-[#E6D5B3] shadow-xs flex items-center gap-1.5 cursor-pointer self-start sm:self-auto transition-colors"
           >
             <UserPlus className="w-3.5 h-3.5" />
             <span>Add User</span>

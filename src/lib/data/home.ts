@@ -116,18 +116,18 @@ export async function getHomeSummary(forceFailure = false): Promise<HomeSummaryR
   // Pre-configured rich dashboard metrics matching the canonical HopeDB_audit dataset
   const kpis: HomeKPIData = {
     totalSales: 688935.47,
-    totalSalesFormatted: '₱688,935.47',
+    totalSalesFormatted: '$688,935.47',
     salesGrowth: 'Sum of 124 transactions • Click to audit',
     totalTransactions: 124,
     transactionsGrowth: '82 customers • Jun 2010 – Apr 2011',
     totalPayments: 665326.58,
-    totalPaymentsFormatted: '₱665,326.58',
-    openBalanceFormatted: '₱23,608.89',
+    totalPaymentsFormatted: '$665,326.58',
+    openBalanceFormatted: '$23,608.89',
     totalCustomers: 82,
     totalReceipts: 165,
     totalEmployees: 32,
     separatedEmployees: 5,
-    paymentsGrowth: '165 receipts • ₱23,608.89 open balance',
+    paymentsGrowth: '165 receipts • $23,608.89 open balance',
     activeEmployees: 27,
     employeesGrowth: '27 active of 32 staff (5 separated)',
   };
@@ -265,16 +265,16 @@ export async function getHomeSummary(forceFailure = false): Promise<HomeSummaryR
         const totalEmployees = Number(empRow?.totalAll || (activeEmployees + separatedEmployees));
 
         kpis.totalSales = totalSales;
-        kpis.totalSalesFormatted = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(totalSales);
+        kpis.totalSalesFormatted = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(totalSales);
         kpis.salesGrowth = `Sum of ${totalTransactions} transactions • Click to audit`;
         kpis.totalTransactions = totalTransactions;
         kpis.totalCustomers = totalCustomers;
         kpis.transactionsGrowth = `${totalCustomers} customer accounts`;
         kpis.totalPayments = totalPayments;
-        kpis.totalPaymentsFormatted = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(totalPayments);
+        kpis.totalPaymentsFormatted = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(totalPayments);
         kpis.totalReceipts = totalReceipts;
         const openBalance = Math.max(0, totalSales - totalPayments);
-        const openBalStr = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(openBalance);
+        const openBalStr = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(openBalance);
         kpis.openBalanceFormatted = openBalStr;
         kpis.paymentsGrowth = `${totalReceipts} receipts • ${openBalStr} open balance`;
         kpis.activeEmployees = activeEmployees;
@@ -335,15 +335,15 @@ export async function getHomeSummary(forceFailure = false): Promise<HomeSummaryR
               custName: String(r.custName),
               itemCount: Number(r.itemCount || 0),
               totalAmount: amt,
-              totalAmountFormatted: new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(amt),
-              runningTotalFormatted: new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(runSales),
+              totalAmountFormatted: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amt),
+              runningTotalFormatted: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(runSales),
             };
           });
 
           kpis.customerDistribution = custDistRows.map((r) => ({
             custName: String(r.custName),
             count: Number(r.transCount || 0),
-            totalAmountFormatted: new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(Number(r.custTotal || 0)),
+            totalAmountFormatted: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(r.custTotal || 0)),
           }));
 
           let runPay = 0;
@@ -355,8 +355,8 @@ export async function getHomeSummary(forceFailure = false): Promise<HomeSummaryR
               payDate: String(r.payDate),
               transNo: String(r.transNo),
               amount: amt,
-              amountFormatted: new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(amt),
-              runningTotalFormatted: new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(runPay),
+              amountFormatted: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amt),
+              runningTotalFormatted: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(runPay),
             };
           });
 

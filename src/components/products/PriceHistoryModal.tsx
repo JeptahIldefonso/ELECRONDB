@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useTransition, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
-import { formatPHP } from '@/lib/utils';
+import { formatUSD } from '@/lib/utils';
 import { hasRight } from '@/lib/permissions';
 import {
   addPriceAction,
@@ -354,9 +354,10 @@ export function PriceHistoryModal({
           {canAddPrice && (
             <Button
               type="button"
+              variant="primary"
               size="sm"
               onClick={handleOpenAdd}
-              className="bg-[#001A2B] hover:bg-[#00263E] text-white text-xs px-3.5 py-1.5 rounded-md flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
+              className="text-xs px-3.5 py-1.5 rounded-md flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add Price</span>
@@ -393,7 +394,7 @@ export function PriceHistoryModal({
                 <div className="flex items-center gap-2">
                   <AlertCircle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                   <span>
-                    A price record of <strong className="font-mono">{formatPHP(existingForFormDate.unitPrice)}</strong> already exists for {formEffDate}.
+                    A price record of <strong className="font-mono">{formatUSD(existingForFormDate.unitPrice)}</strong> already exists for {formEffDate}.
                   </span>
                 </div>
                 <span className="text-[11px] font-semibold bg-amber-100 dark:bg-amber-900/60 text-amber-900 dark:text-amber-100 px-2 py-0.5 rounded">
@@ -419,7 +420,7 @@ export function PriceHistoryModal({
 
               <div>
                 <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Unit Price (PHP) <span className="text-rose-500">*</span>
+                  Unit Price (USD) <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="number"
@@ -451,9 +452,10 @@ export function PriceHistoryModal({
               </Button>
               <Button
                 type="submit"
+                variant="primary"
                 size="sm"
                 disabled={isSubmitting}
-                className="bg-[#001A2B] hover:bg-[#00263E] text-white transition-colors cursor-pointer"
+                className="transition-colors cursor-pointer"
               >
                 {isSubmitting
                   ? 'Saving...'
@@ -503,7 +505,7 @@ export function PriceHistoryModal({
                         {price.effDate}
                       </td>
                       <td className="px-4 py-2.5 font-mono font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                        {formatPHP(price.unitPrice)}
+                        {formatUSD(price.unitPrice)}
                       </td>
                       {isAdmin && (
                         <td className="px-4 py-2.5 whitespace-nowrap">
@@ -534,7 +536,7 @@ export function PriceHistoryModal({
                                 <button
                                   type="button"
                                   onClick={() => handleOpenEdit(price)}
-                                  className="px-2.5 py-1 text-xs font-medium rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-750 shadow-2xs transition-colors cursor-pointer"
+                                  className="px-2.5 py-1 text-xs font-medium rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 shadow-2xs transition-colors cursor-pointer"
                                 >
                                   Edit
                                 </button>

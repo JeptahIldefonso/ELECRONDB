@@ -416,7 +416,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isPending}
-                className="w-full h-9 bg-[#041a24] dark:bg-primary-bg hover:bg-[#1c313b] dark:hover:bg-primary-bg/90 active:bg-black dark:active:bg-primary-bg/80 disabled:opacity-50 text-white dark:!text-primary-fg font-medium text-xs rounded-[3px] shadow-2xs flex items-center justify-center gap-2 transition-colors cursor-pointer border border-[#041a24] dark:border-primary-bg"
+                className="w-full h-9 bg-[#041a24] dark:bg-primary-bg hover:bg-[#1c313b] dark:hover:bg-[#EFE2C4] active:bg-black dark:active:bg-[#E4D3AE] disabled:opacity-50 text-white dark:!text-primary-fg font-medium text-xs rounded-[3px] shadow-2xs flex items-center justify-center gap-2 transition-colors cursor-pointer border border-[#041a24] dark:border-[#E6D5B3]"
               >
                 {isPending ? (
                   <span className="flex items-center gap-2">
@@ -479,7 +479,7 @@ export default function LoginPage() {
                     <button
                       type="submit"
                       disabled={verifyingCode || !code}
-                      className="px-3.5 h-9 bg-[#041a24] dark:bg-primary-bg hover:bg-[#1c313b] text-white text-xs font-medium rounded-[3px] disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 h-9 bg-[#041a24] dark:bg-primary-bg hover:bg-[#1c313b] dark:hover:bg-[#EFE2C4] active:bg-black dark:active:bg-[#E4D3AE] text-white dark:!text-primary-fg border border-[#041a24] dark:border-[#E6D5B3] text-xs font-medium rounded-[3px] disabled:opacity-50 flex items-center gap-1.5 cursor-pointer transition-colors"
                     >
                       {verifyingCode ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <KeyRound className="w-3.5 h-3.5" />}
                       <span>Verify</span>
@@ -629,7 +629,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="w-full h-9 bg-[#041a24] dark:bg-primary-bg hover:bg-[#1c313b] dark:hover:bg-primary-bg/90 active:bg-black dark:active:bg-primary-bg/80 disabled:opacity-50 text-white dark:!text-primary-fg font-medium text-xs rounded-[3px] shadow-2xs flex items-center justify-center gap-2 transition-colors cursor-pointer mt-1 border border-[#041a24] dark:border-primary-bg"
+                  className="w-full h-9 bg-[#041a24] dark:bg-primary-bg hover:bg-[#1c313b] dark:hover:bg-[#EFE2C4] active:bg-black dark:active:bg-[#E4D3AE] disabled:opacity-50 text-white dark:!text-primary-fg font-medium text-xs rounded-[3px] shadow-2xs flex items-center justify-center gap-2 transition-colors cursor-pointer mt-1 border border-[#041a24] dark:border-[#E6D5B3]"
                 >
                   {isPending ? (
                     <span className="flex items-center gap-2">

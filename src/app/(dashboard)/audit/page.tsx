@@ -34,8 +34,6 @@ export default async function AuditPage({ searchParams }: AuditPageProps) {
   const rawFilters: RawAuditFilterParams = {
     table: typeof resolvedParams.table === 'string' ? resolvedParams.table : null,
     action: typeof resolvedParams.action === 'string' ? resolvedParams.action : null,
-    actor: typeof resolvedParams.actor === 'string' ? resolvedParams.actor : null,
-    recordKey: typeof resolvedParams.recordKey === 'string' ? resolvedParams.recordKey : null,
     dateFrom: typeof resolvedParams.dateFrom === 'string' ? resolvedParams.dateFrom : null,
     dateTo: typeof resolvedParams.dateTo === 'string' ? resolvedParams.dateTo : null,
     page: typeof resolvedParams.page === 'string' ? resolvedParams.page : 1,
@@ -50,8 +48,6 @@ export default async function AuditPage({ searchParams }: AuditPageProps) {
   const formattedFilters = {
     table: validatedFilters.table,
     action: validatedFilters.action,
-    actor: validatedFilters.actor,
-    recordKey: validatedFilters.recordKey,
     dateFrom: validatedFilters.dateFrom.toISOString().split('T')[0],
     dateTo: validatedFilters.dateTo.toISOString().split('T')[0],
     page: validatedFilters.page,

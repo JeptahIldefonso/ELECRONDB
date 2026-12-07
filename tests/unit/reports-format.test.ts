@@ -41,4 +41,11 @@ describe('Task 1: Reports USD ($) Currency Formatting', () => {
     expect(reportsDataSrc).not.toContain('formatPHP');
     expect(reportsViewSrc).not.toContain('formatPHP');
   });
+
+  it('formats shared operational currency values in USD ($)', () => {
+    expect((utils as Record<string, unknown>).formatUSD).toBeTypeOf('function');
+    const fmt = (utils as unknown as { formatUSD: (v: number | null | undefined) => string }).formatUSD;
+    expect(fmt(1234.5)).toBe('$1,234.50');
+    expect(fmt(null)).toBe('$0.00');
+  });
 });

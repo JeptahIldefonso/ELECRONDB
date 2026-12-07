@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { formatPHP, formatDate } from '@/lib/utils';
+import { formatUSD, formatDate } from '@/lib/utils';
 import { hasRight, normalizeRole } from '@/lib/permissions';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -193,14 +193,14 @@ export function CustomerDetailPanel({
           <div>
             <span className="text-[11px] text-[#52615B] block">Total billed</span>
             <span className="text-base font-semibold font-mono text-[#17231F] mt-0.5 block">
-              {formatPHP(summary.totalBilled ?? 0)}
+              {formatUSD(summary.totalBilled ?? 0)}
             </span>
           </div>
 
           <div>
             <span className="text-[11px] text-[#52615B] block">Total paid</span>
             <span className="text-base font-semibold font-mono text-[#245B48] mt-0.5 block">
-              {formatPHP(summary.totalPaid)}
+              {formatUSD(summary.totalPaid)}
             </span>
           </div>
 
@@ -211,7 +211,7 @@ export function CustomerDetailPanel({
                 (summary.totalBalance ?? 0) > 0.005 ? 'text-[#B42318]' : 'text-[#245B48]'
               }`}
             >
-              {formatPHP(summary.totalBalance ?? 0)}
+              {formatUSD(summary.totalBalance ?? 0)}
             </span>
           </div>
 
@@ -306,7 +306,7 @@ export function CustomerDetailPanel({
                       </Link>
                     </td>
                     <td className="py-2.5 px-3 font-mono font-semibold text-[#17231F] text-right whitespace-nowrap">
-                      {formatPHP(p.amount)}
+                      {formatUSD(p.amount)}
                     </td>
                     <td className="py-2.5 px-3 font-mono text-[#245B48] text-right whitespace-nowrap">
                       <Link href={`/sales/${p.transNo}`} className="hover:underline">

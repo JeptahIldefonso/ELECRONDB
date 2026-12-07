@@ -46,6 +46,10 @@ export async function updateSession(request: NextRequest) {
     });
 
     // Refresh auth session
+    const isPrefetch =
+      request.headers.get('next-router-prefetch') === '1' ||
+      request.headers.get('purpose') === 'prefetch';
+
     let hasValidSession = false;
     let supabaseUserId: string | null = null;
     try {
@@ -53,7 +57,7 @@ export async function updateSession(request: NextRequest) {
       if (data?.claims) {
         hasValidSession = true;
         supabaseUserId = String(data.claims.sub || '');
-      } else {
+      } else if (!isPrefetch) {
         const { data: userData } = await supabase.auth.getUser();
         if (userData?.user) {
           hasValidSession = true;
@@ -65,7 +69,8 @@ export async function updateSession(request: NextRequest) {
     }
 
     // Fail-closed check for blocked Supabase accounts (Edge-safe via RLS select own row)
-    if (hasValidSession && supabaseUserId) {
+    // Skipped only on Next.js background router prefetches; real navigations & API requests always verify.
+    if (!isPrefetch && hasValidSession && supabaseUserId) {
       try {
         const { data: profile } = await supabase
           .from('app_users')

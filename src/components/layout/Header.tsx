@@ -66,7 +66,7 @@ export function Header({ userRole = 'Admin', userName = 'Administrator' }: Heade
   const roleLabel = roleLabels[String(userRole)] || String(userRole);
 
   return (
-    <header className="h-14 bg-surface-1 border-b border-border px-4 sm:px-6 md:px-8 flex items-center justify-between gap-3 shrink-0 select-none relative z-30 font-sans transition-colors duration-150">
+    <header className="h-14 bg-bg border-b border-border px-4 sm:px-6 md:px-8 flex items-center justify-between gap-3 shrink-0 select-none relative z-30 font-sans transition-colors duration-150">
       {/* Left: Mobile Toggle only (Redundant header breadcrumb removed per user request) */}
       <div className="flex items-center gap-3">
         <button

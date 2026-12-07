@@ -14,9 +14,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variants = {
       primary:
-        'bg-[#041a24] dark:bg-primary-bg text-white dark:text-primary-fg hover:bg-[#1c313b] dark:hover:bg-primary-bg/90 active:bg-black dark:active:bg-primary-bg/80 shadow-2xs border border-[#041a24] dark:border-primary-bg',
+        'bg-[#041a24] dark:bg-primary-bg text-white dark:text-primary-fg hover:bg-[#1c313b] dark:hover:bg-[#EFE2C4] active:bg-black dark:active:bg-[#E4D3AE] shadow-2xs border border-[#041a24] dark:border-[#E6D5B3]',
       default:
-        'bg-[#041a24] dark:bg-primary-bg text-white dark:text-primary-fg hover:bg-[#1c313b] dark:hover:bg-primary-bg/90 active:bg-black dark:active:bg-primary-bg/80 shadow-2xs border border-[#041a24] dark:border-primary-bg',
+        'bg-[#041a24] dark:bg-primary-bg text-white dark:text-primary-fg hover:bg-[#1c313b] dark:hover:bg-[#EFE2C4] active:bg-black dark:active:bg-[#E4D3AE] shadow-2xs border border-[#041a24] dark:border-[#E6D5B3]',
       secondary:
         'bg-surface-2 text-text hover:bg-surface-2/80 active:bg-surface-2/60 border border-border shadow-2xs',
       outline:

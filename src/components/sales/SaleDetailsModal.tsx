@@ -6,7 +6,7 @@ import { X, Plus, RotateCcw, AlertCircle, Loader2 } from 'lucide-react';
 import { deleteLineItemAction, restoreLineItemAction } from '@/app/actions/sales';
 import { AddLineItemModal } from './AddLineItemModal';
 import { EditLineItemModal } from './EditLineItemModal';
-import { formatPHP } from '@/lib/utils';
+import { formatUSD } from '@/lib/utils';
 import { hasRight } from '@/lib/permissions';
 import type {
   SaleItem,
@@ -218,7 +218,7 @@ export function SaleDetailsModal({
             <button
               type="button"
               onClick={() => setIsAddLineOpen(true)}
-              className="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-[#001A2B] hover:bg-[#00263E] text-white shadow-sm flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-[#001A2B] hover:bg-[#00263E] text-white dark:bg-primary-bg dark:hover:bg-[#EFE2C4] dark:active:bg-[#E4D3AE] dark:text-primary-fg border border-transparent dark:border-[#E6D5B3] shadow-sm flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add Line</span>
@@ -271,10 +271,10 @@ export function SaleDetailsModal({
                           {line.quantity}
                         </td>
                         <td className="px-4 py-3 font-mono text-slate-700 dark:text-slate-300">
-                          {formatPHP(line.unitPrice)}
+                          {formatUSD(line.unitPrice)}
                         </td>
                         <td className="px-4 py-3 font-mono font-bold text-slate-900 dark:text-slate-100">
-                          {formatPHP(line.lineTotal)}
+                          {formatUSD(line.lineTotal)}
                         </td>
 
                         {isAdmin && (
@@ -306,7 +306,7 @@ export function SaleDetailsModal({
                                     <button
                                       type="button"
                                       onClick={() => setEditingLine(line)}
-                                      className="px-2.5 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors shadow-2xs cursor-pointer"
+                                      className="px-2.5 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors shadow-2xs cursor-pointer"
                                     >
                                       Edit
                                     </button>
@@ -353,7 +353,7 @@ export function SaleDetailsModal({
           <div className="font-mono text-base font-bold text-slate-900 dark:text-slate-100">
             Total:{' '}
             <span className="text-[#041a24] dark:text-slate-100">
-              {formatPHP(sale.isDeleted ? 0 : calculatedTotal)}
+              {formatUSD(sale.isDeleted ? 0 : calculatedTotal)}
             </span>
           </div>
         </div>
@@ -378,7 +378,7 @@ export function SaleDetailsModal({
                   type="button"
                   onClick={() => setDeletingLine(null)}
                   disabled={isSubmitting}
-                  className="px-3 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 hover:bg-slate-100"
+                  className="px-3 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
                 >
                   Cancel
                 </button>
