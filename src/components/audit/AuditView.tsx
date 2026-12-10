@@ -234,6 +234,7 @@ export function AuditView({ initialData, currentFilters }: AuditViewProps) {
                 <th className="py-3 px-4">Date &amp; Time</th>
                 <th className="py-3 px-4">Section</th>
                 <th className="py-3 px-4">Action</th>
+                <th className="py-3 px-4">By</th>
                 <th className="py-3 px-4">Summary</th>
                 <th className="py-3 px-4 text-right">Details</th>
               </tr>
@@ -241,7 +242,7 @@ export function AuditView({ initialData, currentFilters }: AuditViewProps) {
             <tbody className="divide-y divide-border text-xs">
               {initialData.records.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-text-muted">
+                  <td colSpan={6} className="py-12 text-center text-text-muted">
                     <Database className="w-8 h-8 mx-auto mb-2 opacity-30" />
                     <p className="font-mono text-xs">No activity found for the selected filters.</p>
                   </td>
@@ -269,8 +270,11 @@ export function AuditView({ initialData, currentFilters }: AuditViewProps) {
                         {r.action}
                       </span>
                     </td>
+                    <td className="py-3 px-4 text-text-muted whitespace-nowrap">
+                      {r.actionBy}
+                    </td>
                     <td className="py-3 px-4 text-text-muted max-w-[320px] truncate">
-                      {formatAuditSummary(r.newValues, r.oldValues)}
+                      {formatAuditSummary(r.newValues, r.oldValues, r.recordKey)}
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap">
                       <button
@@ -337,6 +341,7 @@ export function AuditView({ initialData, currentFilters }: AuditViewProps) {
                 </h3>
                 <p className="text-xs font-mono text-text-muted mt-0.5">
                   {formatAuditEntityLabel(inspectedRecord.tableName)} &bull; {inspectedRecord.action} &bull;{' '}
+                  {inspectedRecord.actionBy} &bull;{' '}
                   {formatAuditTimestamp(inspectedRecord.actionAt) || inspectedRecord.actionAt}
                 </p>
               </div>

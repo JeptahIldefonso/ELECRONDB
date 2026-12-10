@@ -5,7 +5,7 @@
  * and database insertion for the system-wide /audit log viewer.
  */
 
-import { getHopeDb } from '@/lib/hope-db';
+import { getHopeDb, type HopeDatabase } from '@/lib/hope-db';
 import {
   VALID_AUDIT_TABLES,
   VALID_AUDIT_ACTIONS,
@@ -101,6 +101,33 @@ export async function insertAuditLog(entry: AuditLogEntry): Promise<void> {
   } catch (err: any) {
     console.error('[audit] Failed to write audit_log record:', err?.message);
     throw new Error(`Audit logging failed: ${err?.message || 'Database error'}`);
+  }
+}
+
+/**
+ * Appends an audit_log entry only when triggers are not active (non-PostgreSQL engines),
+ * avoiding duplicate audit rows alongside PostgreSQL trg_audit_log() triggers.
+ */
+export async function recordFallbackAuditLog(
+  db: HopeDatabase,
+  entry: AuditLogEntry
+): Promise<void> {
+  if (db.isPostgres) return;
+  try {
+    await db.run(
+      `INSERT INTO audit_log (table_name, action, record_key, old_values, new_values, action_by)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [
+        entry.tableName,
+        entry.action,
+        entry.recordKey,
+        entry.oldValues ? JSON.stringify(entry.oldValues) : null,
+        entry.newValues ? JSON.stringify(entry.newValues) : null,
+        entry.actionBy || 'system',
+      ]
+    );
+  } catch {
+    // Non-blocking fallback
   }
 }
 

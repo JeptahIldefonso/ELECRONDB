@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getHopeDb, sanitizeDbError, isDatabaseReadOnly, type HopeDatabase } from '@/lib/hope-db';
+import { recordFallbackAuditLog } from '@/lib/audit';
 import { getCurrentUser, checkUserPermission } from './auth';
 import { canAccess, hasRight } from '@/lib/permissions';
 import { getCustomerDetailData, type CustomerDetailData } from '@/lib/data/customers';
@@ -134,18 +135,13 @@ export async function addCustomerAction(input: AddCustomerInput) {
         VALUES (?, ?, ?, ?, false, ?)
       `, [validated.custNo, validated.custName, validated.address, validated.payTerms, stampStr]);
 
-      try {
-        await tx.run(`
-          INSERT INTO audit_log (table_name, action, record_key, new_values, action_by)
-          VALUES ('CUSTOMER', 'ADD', ?, ?, ?)
-        `, [
-          validated.custNo,
-          JSON.stringify({ custName: validated.custName, address: validated.address, payterm: validated.payTerms }),
-          userName
-        ]);
-      } catch {
-        // Non-blocking if audit_log table does not exist
-      }
+      await recordFallbackAuditLog(tx, {
+        tableName: 'CUSTOMER',
+        action: 'ADD',
+        recordKey: validated.custNo,
+        newValues: { custName: validated.custName, address: validated.address, payterm: validated.payTerms },
+        actionBy: userName,
+      });
     });
 
     revalidatePath('/customers');
@@ -197,19 +193,14 @@ export async function updateCustomerAction(input: UpdateCustomerInput) {
         WHERE custNo = ?
       `, [validated.custName, validated.address, validated.payTerms, stampStr, validated.custNo]);
 
-      try {
-        await tx.run(`
-          INSERT INTO audit_log (table_name, action, record_key, old_values, new_values, action_by)
-          VALUES ('CUSTOMER', 'EDIT', ?, ?, ?, ?)
-        `, [
-          validated.custNo,
-          JSON.stringify(existing),
-          JSON.stringify({ custName: validated.custName, address: validated.address, payterm: validated.payTerms }),
-          userName
-        ]);
-      } catch {
-        // Non-blocking
-      }
+      await recordFallbackAuditLog(tx, {
+        tableName: 'CUSTOMER',
+        action: 'EDIT',
+        recordKey: validated.custNo,
+        oldValues: existing,
+        newValues: { custName: validated.custName, address: validated.address, payterm: validated.payTerms },
+        actionBy: userName,
+      });
     });
 
     revalidatePath('/customers');
@@ -257,14 +248,14 @@ export async function deleteCustomerAction(custNo: string) {
         WHERE custNo = ?
       `, [stampStr, cleanCustNo]);
 
-      try {
-        await tx.run(`
-          INSERT INTO audit_log (table_name, action, record_key, action_by)
-          VALUES ('CUSTOMER', 'DELETE', ?, ?)
-        `, [cleanCustNo, userName]);
-      } catch {
-        // Non-blocking
-      }
+      await recordFallbackAuditLog(tx, {
+        tableName: 'CUSTOMER',
+        action: 'DELETE',
+        recordKey: cleanCustNo,
+        oldValues: { is_deleted: 0 },
+        newValues: { custNo: cleanCustNo, is_deleted: 1 },
+        actionBy: userName,
+      });
     });
 
     revalidatePath('/customers');
@@ -313,14 +304,14 @@ export async function restoreCustomerAction(custNo: string) {
         WHERE custNo = ?
       `, [stampStr, cleanCustNo]);
 
-      try {
-        await tx.run(`
-          INSERT INTO audit_log (table_name, action, record_key, action_by)
-          VALUES ('CUSTOMER', 'RESTORE', ?, ?)
-        `, [cleanCustNo, userName]);
-      } catch {
-        // Non-blocking
-      }
+      await recordFallbackAuditLog(tx, {
+        tableName: 'CUSTOMER',
+        action: 'RESTORE',
+        recordKey: cleanCustNo,
+        oldValues: { is_deleted: 1 },
+        newValues: { custNo: cleanCustNo, is_deleted: 0 },
+        actionBy: userName,
+      });
     });
 
     revalidatePath('/customers');
@@ -477,26 +468,18 @@ export async function recordCustomerPaymentAction(input: RecordPaymentInput) {
         [formattedOrNo, validated.payDate, validated.amount, canonicalTransNo, stampStr]
       );
 
-      try {
-        await tx.run(
-          `
-          INSERT INTO audit_log (table_name, action, record_key, new_values, action_by)
-          VALUES ('PAYMENT', 'ADD', ?, ?, ?)
-          `,
-          [
-            formattedOrNo,
-            JSON.stringify({
-              ORNo: formattedOrNo,
-              payDate: validated.payDate,
-              amount: validated.amount,
-              transNo: canonicalTransNo,
-            }),
-            actorName,
-          ]
-        );
-      } catch {
-        // Non-blocking
-      }
+      await recordFallbackAuditLog(tx, {
+        tableName: 'PAYMENT',
+        action: 'ADD',
+        recordKey: formattedOrNo,
+        newValues: {
+          ORNo: formattedOrNo,
+          payDate: validated.payDate,
+          amount: validated.amount,
+          transNo: canonicalTransNo,
+        },
+        actionBy: actorName,
+      });
     });
 
     revalidatePath('/customers');

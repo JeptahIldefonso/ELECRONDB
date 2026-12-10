@@ -185,7 +185,7 @@ export function EditEmployeeModal({
               className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:border-[#001A2B] focus:ring-1 focus:ring-[#001A2B]/40 focus:outline-none"
             />
             <p className="text-[10px] text-slate-400 mt-1">
-              Setting a separation date will transition this employee status to Inactive.
+              Records the employee&apos;s separation date while keeping record Status as Active unless deleted.
             </p>
           </div>
 

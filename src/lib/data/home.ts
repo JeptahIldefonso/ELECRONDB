@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { getHopeDb } from '@/lib/hope-db';
+import { normalizeDbDate } from '@/lib/utils';
 
 export interface SaleCalculationItem {
   transNo: string;
@@ -246,23 +247,124 @@ export async function getHomeSummary(forceFailure = false): Promise<HomeSummaryR
         );
       }
 
-      // Dynamic KPIs directly from canonical tables & views
+      // Dynamic KPIs & interactive audit breakdowns computed from single unified active queries
       try {
-        const [revRow, payRow, empRow, custCountRow] = await Promise.all([
-          db.get<any>('SELECT SUM(totalAmount) as totalRev, count(*) as totalTrans FROM v_sales_summary'),
-          db.get<any>('SELECT SUM(amount) as totalPaid, count(*) as receiptCnt FROM PAYMENT WHERE is_deleted = 0'),
-          db.get<any>('SELECT count(*) as totalAll, SUM(CASE WHEN sepDate IS NULL THEN 1 ELSE 0 END) as activeEmp, SUM(CASE WHEN sepDate IS NOT NULL THEN 1 ELSE 0 END) as sepEmp FROM EMPLOYEE WHERE is_deleted = 0'),
-          db.get<any>('SELECT count(*) as totalCust FROM CUSTOMER WHERE is_deleted = 0'),
+        const [allSalesRows, allPayRows, allEmpRows] = await Promise.all([
+          db.query(`
+            SELECT
+              s.transNo,
+              s.salesDate,
+              COALESCE(c.custName, s.custNo) AS custName,
+              COALESCE(COUNT(CASE WHEN sd.is_deleted = 0 THEN 1 END), 0) AS itemCount,
+              COALESCE(SUM(
+                CASE WHEN sd.is_deleted = 0 THEN
+                  sd.quantity * COALESCE((
+                    SELECT ph.unitPrice
+                    FROM PRICEHIST ph
+                    WHERE ph.prodCode = sd.prodCode
+                      AND ph.effDate <= s.salesDate
+                      AND ph.is_deleted = 0
+                    ORDER BY ph.effDate DESC
+                    LIMIT 1
+                  ), 0)
+                ELSE 0 END
+              ), 0.0) AS totalAmount
+            FROM SALES s
+            LEFT JOIN CUSTOMER c ON c.custNo = s.custNo
+            LEFT JOIN SALESDETAIL sd ON sd.transNo = s.transNo
+            WHERE s.is_deleted = 0
+            GROUP BY s.transNo, s.salesDate, c.custName, s.custNo
+            ORDER BY s.salesDate ASC, s.transNo ASC
+          `),
+          db.query(`
+            SELECT ORNo, payDate, amount, transNo
+            FROM PAYMENT
+            WHERE is_deleted = 0
+            ORDER BY payDate ASC, ORNo ASC
+          `),
+          db.query(`
+            SELECT
+              e.empNo,
+              e.firstName || ' ' || e.lastName AS fullName,
+              e.hireDate,
+              e.sepDate,
+              COALESCE((SELECT d.deptName FROM JOBHISTORY jh JOIN DEPARTMENT d ON d.deptCode = jh.deptCode WHERE jh.empNo = e.empNo AND jh.is_deleted = 0 ORDER BY jh.effDate DESC LIMIT 1), 'Staff') AS deptName,
+              COALESCE((SELECT j.jobDesc FROM JOBHISTORY jh JOIN JOB j ON j.jobCode = jh.jobCode WHERE jh.empNo = e.empNo AND jh.is_deleted = 0 ORDER BY jh.effDate DESC LIMIT 1), 'Employee') AS jobDesc
+            FROM EMPLOYEE e
+            WHERE e.is_deleted = 0
+            ORDER BY e.empNo ASC
+          `),
         ]);
 
-        const totalSales = Number(revRow?.totalRev || 0);
-        const totalTransactions = Number(revRow?.totalTrans || 0);
-        const totalPayments = Number(payRow?.totalPaid || 0);
-        const totalReceipts = Number(payRow?.receiptCnt || counts.PAYMENT || 0);
+        const custCountRow = await db.get<any>('SELECT count(*) as totalCust FROM CUSTOMER WHERE is_deleted = 0');
+
+        let runSales = 0;
+        const custAgg = new Map<string, { custName: string; count: number; total: number }>();
+
+        kpis.salesAudit = allSalesRows.map((r) => {
+          const amt = Number(r.totalAmount || 0);
+          runSales += amt;
+          const custName = String(r.custName || '');
+          const prev = custAgg.get(custName) || { custName, count: 0, total: 0 };
+          prev.count += 1;
+          prev.total += amt;
+          custAgg.set(custName, prev);
+
+          return {
+            transNo: String(r.transNo),
+            salesDate: normalizeDbDate(r.salesDate) || String(r.salesDate || ''),
+            custName,
+            itemCount: Number(r.itemCount || 0),
+            totalAmount: amt,
+            totalAmountFormatted: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amt),
+            runningTotalFormatted: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(runSales),
+          };
+        });
+
+        kpis.customerDistribution = Array.from(custAgg.values())
+          .sort((a, b) => (b.count - a.count) || (b.total - a.total))
+          .map((item) => ({
+            custName: item.custName,
+            count: item.count,
+            totalAmountFormatted: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(item.total),
+          }));
+
+        let runPay = 0;
+        kpis.paymentsAudit = allPayRows.map((r) => {
+          const amt = Number(r.amount || 0);
+          runPay += amt;
+          const orNo = String(r.ORNo ?? r.orno ?? '');
+          return {
+            orNo,
+            payDate: normalizeDbDate(r.payDate) || String(r.payDate || ''),
+            transNo: String(r.transNo),
+            amount: amt,
+            amountFormatted: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amt),
+            runningTotalFormatted: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(runPay),
+          };
+        });
+
+        kpis.employeesAudit = allEmpRows.map((r) => {
+          const cleanSep = r.sepDate ? normalizeDbDate(r.sepDate) : '';
+          return {
+            empNo: Number(r.empNo),
+            fullName: String(r.fullName),
+            deptName: String(r.deptName),
+            jobDesc: String(r.jobDesc),
+            hireDate: normalizeDbDate(r.hireDate) || String(r.hireDate || ''),
+            sepDate: cleanSep || null,
+            status: cleanSep ? 'Separated' : 'Active',
+          };
+        });
+
+        const totalSales = runSales;
+        const totalTransactions = kpis.salesAudit.length;
+        const totalPayments = runPay;
+        const totalReceipts = kpis.paymentsAudit.length;
         const totalCustomers = Number(custCountRow?.totalCust || counts.CUSTOMER || 0);
-        const activeEmployees = Number(empRow?.activeEmp || 0);
-        const separatedEmployees = Number(empRow?.sepEmp || 0);
-        const totalEmployees = Number(empRow?.totalAll || (activeEmployees + separatedEmployees));
+        const totalEmployees = kpis.employeesAudit.length;
+        const separatedEmployees = kpis.employeesAudit.filter((e) => e.status === 'Separated').length;
+        const activeEmployees = totalEmployees - separatedEmployees;
 
         kpis.totalSales = totalSales;
         kpis.totalSalesFormatted = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(totalSales);
@@ -281,97 +383,6 @@ export async function getHomeSummary(forceFailure = false): Promise<HomeSummaryR
         kpis.totalEmployees = totalEmployees;
         kpis.separatedEmployees = separatedEmployees;
         kpis.employeesGrowth = `${activeEmployees} active of ${totalEmployees} staff (${separatedEmployees} separated)`;
-
-        // Detailed Audit Calculations for interactive modals
-        try {
-          const [allSalesRows, custDistRows, allPayRows, allEmpRows] = await Promise.all([
-            db.query(`
-              SELECT 
-                s.transNo,
-                s.salesDate,
-                c.custName,
-                COALESCE(COUNT(sd.prodCode), 0) as itemCount,
-                COALESCE(SUM(l.lineAmount), 0.0) as totalAmount
-              FROM SALES s
-              JOIN CUSTOMER c ON c.custNo = s.custNo
-              LEFT JOIN SALESDETAIL sd ON sd.transNo = s.transNo
-              LEFT JOIN v_sale_lines l ON l.transNo = sd.transNo AND l.prodCode = sd.prodCode
-              GROUP BY s.transNo, s.salesDate, c.custName
-              ORDER BY s.salesDate ASC, s.transNo ASC
-            `),
-            db.query(`
-              SELECT c.custName, count(s.transNo) as transCount, SUM(v.totalAmount) as custTotal
-              FROM CUSTOMER c
-              JOIN SALES s ON s.custNo = c.custNo
-              JOIN v_sales_summary v ON v.transNo = s.transNo
-              GROUP BY c.custName
-              ORDER BY transCount DESC, custTotal DESC
-            `),
-            db.query(`
-              SELECT ORNo, payDate, amount, transNo
-              FROM PAYMENT
-              ORDER BY payDate ASC, ORNo ASC
-            `),
-            db.query(`
-              SELECT 
-                e.empNo,
-                e.firstName || ' ' || e.lastName as fullName,
-                e.hireDate,
-                e.sepDate,
-                COALESCE((SELECT d.deptName FROM JOBHISTORY jh JOIN DEPARTMENT d ON d.deptCode = jh.deptCode WHERE jh.empNo = e.empNo ORDER BY jh.effDate DESC LIMIT 1), 'Staff') as deptName,
-                COALESCE((SELECT j.jobDesc FROM JOBHISTORY jh JOIN JOB j ON j.jobCode = jh.jobCode WHERE jh.empNo = e.empNo ORDER BY jh.effDate DESC LIMIT 1), 'Employee') as jobDesc
-              FROM EMPLOYEE e
-              ORDER BY e.empNo ASC
-            `)
-          ]);
-
-          let runSales = 0;
-          kpis.salesAudit = allSalesRows.map((r) => {
-            const amt = Number(r.totalAmount || 0);
-            runSales += amt;
-            return {
-              transNo: String(r.transNo),
-              salesDate: String(r.salesDate),
-              custName: String(r.custName),
-              itemCount: Number(r.itemCount || 0),
-              totalAmount: amt,
-              totalAmountFormatted: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amt),
-              runningTotalFormatted: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(runSales),
-            };
-          });
-
-          kpis.customerDistribution = custDistRows.map((r) => ({
-            custName: String(r.custName),
-            count: Number(r.transCount || 0),
-            totalAmountFormatted: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(r.custTotal || 0)),
-          }));
-
-          let runPay = 0;
-          kpis.paymentsAudit = allPayRows.map((r) => {
-            const amt = Number(r.amount || 0);
-            runPay += amt;
-            return {
-              orNo: String(r.ORNo),
-              payDate: String(r.payDate),
-              transNo: String(r.transNo),
-              amount: amt,
-              amountFormatted: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amt),
-              runningTotalFormatted: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(runPay),
-            };
-          });
-
-          kpis.employeesAudit = allEmpRows.map((r) => ({
-            empNo: Number(r.empNo),
-            fullName: String(r.fullName),
-            deptName: String(r.deptName),
-            jobDesc: String(r.jobDesc),
-            hireDate: String(r.hireDate),
-            sepDate: r.sepDate ? String(r.sepDate) : null,
-            status: r.sepDate ? 'Separated' : 'Active',
-          }));
-        } catch {
-          // preserve basic kpis
-        }
       } catch {
         // preserve fallback
       }

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getHopeDb, sanitizeDbError, isDatabaseReadOnly, type HopeDatabase } from '@/lib/hope-db';
+import { recordFallbackAuditLog } from '@/lib/audit';
 import { getCurrentUser, checkUserPermission } from './auth';
 
 function getSqliteDb(): HopeDatabase {
@@ -93,17 +94,16 @@ export async function addProductAction(input: AddProductInput) {
       });
     }
 
-    await db.batch(batchStatements);
-
-    // Audit log
-    try {
-      await db.run(`
-        INSERT INTO audit_log (table_name, action, record_key, new_values, action_by)
-        VALUES ('PRODUCT', 'ADD', ?, ?, ?)
-      `, [code, JSON.stringify({ description: validated.description, unit: validated.unit }), userName]);
-    } catch {
-      // Non-blocking
-    }
+    await db.withActor(userName, async (tx) => {
+      await tx.batch(batchStatements);
+      await recordFallbackAuditLog(tx, {
+        tableName: 'PRODUCT',
+        action: 'ADD',
+        recordKey: code,
+        newValues: { description: validated.description, unit: validated.unit },
+        actionBy: userName,
+      });
+    });
 
     revalidatePath('/products');
     return { success: true, prodCode: code };
@@ -137,26 +137,22 @@ export async function updateProductAction(input: UpdateProductInput) {
       return { error: 'Product not found.' };
     }
 
-    await db.run(`
-      UPDATE PRODUCT
-      SET description = ?, unit = ?, stamp = ?
-      WHERE prodCode = ?
-    `, [validated.description, validated.unit, stampStr, code]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        UPDATE PRODUCT
+        SET description = ?, unit = ?, stamp = ?
+        WHERE prodCode = ?
+      `, [validated.description, validated.unit, stampStr, code]);
 
-    // Audit log
-    try {
-      await db.run(`
-        INSERT INTO audit_log (table_name, action, record_key, old_values, new_values, action_by)
-        VALUES ('PRODUCT', 'EDIT', ?, ?, ?, ?)
-      `, [
-        code,
-        JSON.stringify({ description: existing.description, unit: existing.unit }),
-        JSON.stringify({ description: validated.description, unit: validated.unit }),
-        userName
-      ]);
-    } catch {
-      // Non-blocking
-    }
+      await recordFallbackAuditLog(tx, {
+        tableName: 'PRODUCT',
+        action: 'EDIT',
+        recordKey: code,
+        oldValues: { description: existing.description, unit: existing.unit },
+        newValues: { description: validated.description, unit: validated.unit },
+        actionBy: userName,
+      });
+    });
 
     revalidatePath('/products');
     return { success: true };
@@ -184,7 +180,7 @@ export async function deleteProductAction(prodCode: string) {
     const stampStr = getStampString('DELETED', userName);
 
     const db = getSqliteDb();
-    const existing = await db.get<any>('SELECT is_deleted FROM PRODUCT WHERE prodCode = ?', [cleanCode]);
+    const existing = await db.get<any>('SELECT is_deleted, description, unit FROM PRODUCT WHERE prodCode = ?', [cleanCode]);
     if (!existing) {
       return { error: `Product #${cleanCode} was not found.` };
     }
@@ -193,20 +189,22 @@ export async function deleteProductAction(prodCode: string) {
       return { error: `Product #${cleanCode} is already inactive.` };
     }
 
-    await db.run(`
-      UPDATE PRODUCT 
-      SET is_deleted = 1, stamp = ?
-      WHERE prodCode = ?
-    `, [stampStr, cleanCode]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        UPDATE PRODUCT 
+        SET is_deleted = 1, stamp = ?
+        WHERE prodCode = ?
+      `, [stampStr, cleanCode]);
 
-    try {
-      await db.run(`
-        INSERT INTO audit_log (table_name, action, record_key, action_by)
-        VALUES ('PRODUCT', 'DELETE', ?, ?)
-      `, [cleanCode, userName]);
-    } catch {
-      // Non-blocking
-    }
+      await recordFallbackAuditLog(tx, {
+        tableName: 'PRODUCT',
+        action: 'DELETE',
+        recordKey: cleanCode,
+        oldValues: { prodCode: cleanCode, description: existing.description, unit: existing.unit, is_deleted: 0 },
+        newValues: { prodCode: cleanCode, description: existing.description, unit: existing.unit, is_deleted: 1 },
+        actionBy: userName,
+      });
+    });
 
     revalidatePath('/products');
     return { success: true };
@@ -232,7 +230,7 @@ export async function restoreProductAction(prodCode: string) {
     const stampStr = getStampString('RESTORED', userName);
 
     const db = getSqliteDb();
-    const existing = await db.get<any>('SELECT is_deleted FROM PRODUCT WHERE prodCode = ?', [cleanCode]);
+    const existing = await db.get<any>('SELECT is_deleted, description, unit FROM PRODUCT WHERE prodCode = ?', [cleanCode]);
     if (!existing) {
       return { error: `Product #${cleanCode} was not found.` };
     }
@@ -241,20 +239,22 @@ export async function restoreProductAction(prodCode: string) {
       return { error: `Product #${cleanCode} is already active.` };
     }
 
-    await db.run(`
-      UPDATE PRODUCT 
-      SET is_deleted = 0, stamp = ?
-      WHERE prodCode = ?
-    `, [stampStr, cleanCode]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        UPDATE PRODUCT 
+        SET is_deleted = 0, stamp = ?
+        WHERE prodCode = ?
+      `, [stampStr, cleanCode]);
 
-    try {
-      await db.run(`
-        INSERT INTO audit_log (table_name, action, record_key, action_by)
-        VALUES ('PRODUCT', 'RESTORE', ?, ?)
-      `, [cleanCode, userName]);
-    } catch {
-      // Non-blocking
-    }
+      await recordFallbackAuditLog(tx, {
+        tableName: 'PRODUCT',
+        action: 'RESTORE',
+        recordKey: cleanCode,
+        oldValues: { prodCode: cleanCode, description: existing.description, unit: existing.unit, is_deleted: 1 },
+        newValues: { prodCode: cleanCode, description: existing.description, unit: existing.unit, is_deleted: 0 },
+        actionBy: userName,
+      });
+    });
 
     revalidatePath('/products');
     return { success: true };
@@ -289,23 +289,22 @@ export async function addPriceAction(input: PriceRecordInput) {
     if (existing) {
       if (validated.allowUpdate) {
         const editStampStr = getStampString('EDITED', userName);
-        await db.run(`
-          UPDATE PRICEHIST
-          SET unitPrice = ?, is_deleted = 0, stamp = ?
-          WHERE prodCode = ? AND effDate = ?
-        `, [validated.unitPrice, editStampStr, code, validated.effDate]);
+        await db.withActor(userName, async (tx) => {
+          await tx.run(`
+            UPDATE PRICEHIST
+            SET unitPrice = ?, is_deleted = 0, stamp = ?
+            WHERE prodCode = ? AND effDate = ?
+          `, [validated.unitPrice, editStampStr, code, validated.effDate]);
 
-        try {
-          await db.run(`
-            INSERT INTO audit_log (table_name, action, record_key, old_values, new_values, action_by)
-            VALUES ('PRICEHIST', 'EDIT', ?, ?, ?, ?)
-          `, [
-            `${code}:${validated.effDate}`,
-            JSON.stringify({ unitPrice: existing.unitPrice }),
-            JSON.stringify({ unitPrice: validated.unitPrice }),
-            userName
-          ]);
-        } catch {}
+          await recordFallbackAuditLog(tx, {
+            tableName: 'PRICEHIST',
+            action: 'EDIT',
+            recordKey: `${code}:${validated.effDate}`,
+            oldValues: { unitPrice: existing.unitPrice },
+            newValues: { unitPrice: validated.unitPrice },
+            actionBy: userName,
+          });
+        });
 
         revalidatePath('/products');
         return { success: true, updated: true };
@@ -313,23 +312,20 @@ export async function addPriceAction(input: PriceRecordInput) {
       return { error: `A price record already exists for ${code} on ${validated.effDate}. Edit that record instead.` };
     }
 
-    await db.run(`
-      INSERT INTO PRICEHIST (effDate, prodCode, unitPrice, is_deleted, stamp)
-      VALUES (?, ?, ?, false, ?)
-    `, [validated.effDate, code, validated.unitPrice, stampStr]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        INSERT INTO PRICEHIST (effDate, prodCode, unitPrice, is_deleted, stamp)
+        VALUES (?, ?, ?, false, ?)
+      `, [validated.effDate, code, validated.unitPrice, stampStr]);
 
-    try {
-      await db.run(`
-        INSERT INTO audit_log (table_name, action, record_key, new_values, action_by)
-        VALUES ('PRICEHIST', 'ADD', ?, ?, ?)
-      `, [
-        `${code}:${validated.effDate}`,
-        JSON.stringify({ unitPrice: validated.unitPrice }),
-        userName
-      ]);
-    } catch {
-      // Non-blocking
-    }
+      await recordFallbackAuditLog(tx, {
+        tableName: 'PRICEHIST',
+        action: 'ADD',
+        recordKey: `${code}:${validated.effDate}`,
+        newValues: { unitPrice: validated.unitPrice },
+        actionBy: userName,
+      });
+    });
 
     revalidatePath('/products');
     return { success: true };
@@ -360,25 +356,22 @@ export async function updatePriceAction(input: PriceRecordInput) {
       return { error: 'Price record not found.' };
     }
 
-    await db.run(`
-      UPDATE PRICEHIST
-      SET unitPrice = ?, stamp = ?
-      WHERE prodCode = ? AND effDate = ?
-    `, [validated.unitPrice, stampStr, code, validated.effDate]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        UPDATE PRICEHIST
+        SET unitPrice = ?, stamp = ?
+        WHERE prodCode = ? AND effDate = ?
+      `, [validated.unitPrice, stampStr, code, validated.effDate]);
 
-    try {
-      await db.run(`
-        INSERT INTO audit_log (table_name, action, record_key, old_values, new_values, action_by)
-        VALUES ('PRICEHIST', 'EDIT', ?, ?, ?, ?)
-      `, [
-        `${code}:${validated.effDate}`,
-        JSON.stringify({ unitPrice: existing.unitPrice }),
-        JSON.stringify({ unitPrice: validated.unitPrice }),
-        userName
-      ]);
-    } catch {
-      // Non-blocking
-    }
+      await recordFallbackAuditLog(tx, {
+        tableName: 'PRICEHIST',
+        action: 'EDIT',
+        recordKey: `${code}:${validated.effDate}`,
+        oldValues: { unitPrice: existing.unitPrice },
+        newValues: { unitPrice: validated.unitPrice },
+        actionBy: userName,
+      });
+    });
 
     revalidatePath('/products');
     return { success: true };
@@ -409,20 +402,22 @@ export async function deletePriceAction(prodCode: string, effDate: string) {
       return { error: 'Price record not found.' };
     }
 
-    await db.run(`
-      UPDATE PRICEHIST
-      SET is_deleted = 1, stamp = ?
-      WHERE prodCode = ? AND effDate = ?
-    `, [stampStr, cleanCode, cleanDate]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        UPDATE PRICEHIST
+        SET is_deleted = 1, stamp = ?
+        WHERE prodCode = ? AND effDate = ?
+      `, [stampStr, cleanCode, cleanDate]);
 
-    try {
-      await db.run(`
-        INSERT INTO audit_log (table_name, action, record_key, action_by)
-        VALUES ('PRICEHIST', 'DELETE', ?, ?)
-      `, [`${cleanCode}:${cleanDate}`, userName]);
-    } catch {
-      // Non-blocking
-    }
+      await recordFallbackAuditLog(tx, {
+        tableName: 'PRICEHIST',
+        action: 'DELETE',
+        recordKey: `${cleanCode}:${cleanDate}`,
+        oldValues: { is_deleted: 0 },
+        newValues: { prodCode: cleanCode, effDate: cleanDate, is_deleted: 1 },
+        actionBy: userName,
+      });
+    });
 
     revalidatePath('/products');
     return { success: true };
@@ -454,20 +449,22 @@ export async function restorePriceAction(prodCode: string, effDate: string) {
       return { error: 'Price record not found.' };
     }
 
-    await db.run(`
-      UPDATE PRICEHIST
-      SET is_deleted = 0, stamp = ?
-      WHERE prodCode = ? AND effDate = ?
-    `, [stampStr, cleanCode, cleanDate]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        UPDATE PRICEHIST
+        SET is_deleted = 0, stamp = ?
+        WHERE prodCode = ? AND effDate = ?
+      `, [stampStr, cleanCode, cleanDate]);
 
-    try {
-      await db.run(`
-        INSERT INTO audit_log (table_name, action, record_key, action_by)
-        VALUES ('PRICEHIST', 'RESTORE', ?, ?)
-      `, [`${cleanCode}:${cleanDate}`, userName]);
-    } catch {
-      // Non-blocking
-    }
+      await recordFallbackAuditLog(tx, {
+        tableName: 'PRICEHIST',
+        action: 'RESTORE',
+        recordKey: `${cleanCode}:${cleanDate}`,
+        oldValues: { is_deleted: 1 },
+        newValues: { prodCode: cleanCode, effDate: cleanDate, is_deleted: 0 },
+        actionBy: userName,
+      });
+    });
 
     revalidatePath('/products');
     return { success: true };

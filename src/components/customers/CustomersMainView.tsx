@@ -781,9 +781,9 @@ export function CustomersMainView({
                             </span>
                             <span className="text-slate-400 text-[11px]">by {a.actionBy}</span>
                           </div>
-                          {a.newValues && (
+                          {(a.newValues || a.oldValues || a.recordKey) && (
                             <p className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate max-w-lg">
-                              {formatAuditSummary(a.newValues)}
+                              {formatAuditSummary(a.newValues, a.oldValues, a.recordKey)}
                             </p>
                           )}
                         </div>

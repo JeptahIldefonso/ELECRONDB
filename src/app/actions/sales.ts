@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getHopeDb, sanitizeDbError, isDatabaseReadOnly, type HopeDatabase } from '@/lib/hope-db';
+import { recordFallbackAuditLog } from '@/lib/audit';
 import { getCurrentUser, checkUserPermission } from './auth';
 
 function getSqliteDb(): HopeDatabase {
@@ -36,27 +37,20 @@ async function ensurePermission(rightCode: string) {
 async function logAudit(
   db: HopeDatabase,
   tableName: string,
-  action: string,
+  action: 'ADD' | 'EDIT' | 'DELETE' | 'RESTORE',
   recordKey: string,
   oldValues: any,
   newValues: any,
   actionBy: string
 ) {
-  try {
-    await db.run(`
-      INSERT INTO audit_log (table_name, action, record_key, old_values, new_values, action_by)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `, [
-      tableName,
-      action,
-      recordKey,
-      oldValues ? JSON.stringify(oldValues) : null,
-      newValues ? JSON.stringify(newValues) : null,
-      actionBy
-    ]);
-  } catch {
-    // Non-blocking
-  }
+  await recordFallbackAuditLog(db, {
+    tableName,
+    action,
+    recordKey,
+    oldValues,
+    newValues,
+    actionBy,
+  });
 }
 
 // ========================================================================
@@ -112,17 +106,19 @@ export async function createSaleHeaderAction(input: z.infer<typeof createSaleHea
     const transNo = `TR${String(nextNum).padStart(6, '0')}`;
     const stampStr = getStampString('CREATED', userName);
 
-    await db.run(`
-      INSERT INTO SALES (transNo, salesDate, custNo, empNo, is_deleted, stamp)
-      VALUES (?, ?, ?, ?, false, ?)
-    `, [transNo, validated.salesDate, validated.custNo, validated.empNo, stampStr]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        INSERT INTO SALES (transNo, salesDate, custNo, empNo, is_deleted, stamp)
+        VALUES (?, ?, ?, ?, false, ?)
+      `, [transNo, validated.salesDate, validated.custNo, validated.empNo, stampStr]);
 
-    await logAudit(db, 'SALES', 'ADD', transNo, null, {
-      transNo,
-      salesDate: validated.salesDate,
-      custNo: validated.custNo,
-      empNo: validated.empNo,
-    }, userName);
+      await logAudit(tx, 'SALES', 'ADD', transNo, null, {
+        transNo,
+        salesDate: validated.salesDate,
+        custNo: validated.custNo,
+        empNo: validated.empNo,
+      }, userName);
+    });
 
     revalidatePath('/sales');
     return { success: true, transNo };
@@ -153,21 +149,23 @@ export async function updateSaleHeaderAction(input: z.infer<typeof updateSaleHea
     const emp = await db.get('SELECT empNo FROM EMPLOYEE WHERE empNo = ? AND is_deleted = 0', [validated.empNo]);
     if (!emp) return { error: `Employee "${validated.empNo}" does not exist or is inactive.` };
 
-    await db.run(`
-      UPDATE SALES
-      SET salesDate = ?, custNo = ?, empNo = ?, stamp = ?
-      WHERE transNo = ?
-    `, [validated.salesDate, validated.custNo, validated.empNo, stampStr, validated.transNo]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        UPDATE SALES
+        SET salesDate = ?, custNo = ?, empNo = ?, stamp = ?
+        WHERE transNo = ?
+      `, [validated.salesDate, validated.custNo, validated.empNo, stampStr, validated.transNo]);
 
-    await logAudit(db, 'SALES', 'EDIT', validated.transNo, {
-      salesDate: existing.salesDate,
-      custNo: existing.custNo,
-      empNo: existing.empNo,
-    }, {
-      salesDate: validated.salesDate,
-      custNo: validated.custNo,
-      empNo: validated.empNo,
-    }, userName);
+      await logAudit(tx, 'SALES', 'EDIT', validated.transNo, {
+        salesDate: existing.salesDate,
+        custNo: existing.custNo,
+        empNo: existing.empNo,
+      }, {
+        salesDate: validated.salesDate,
+        custNo: validated.custNo,
+        empNo: validated.empNo,
+      }, userName);
+    });
 
     revalidatePath('/sales');
     return { success: true };
@@ -190,8 +188,10 @@ export async function deleteSaleAction(transNo: string) {
     const existing = await db.get<any>('SELECT is_deleted FROM SALES WHERE transNo = ?', [cleanTrans]);
     if (!existing) return { error: `Sale ${cleanTrans} not found.` };
 
-    await db.run('UPDATE SALES SET is_deleted = 1, stamp = ? WHERE transNo = ?', [stampStr, cleanTrans]);
-    await logAudit(db, 'SALES', 'DELETE', cleanTrans, { is_deleted: 0 }, { is_deleted: 1 }, userName);
+    await db.withActor(userName, async (tx) => {
+      await tx.run('UPDATE SALES SET is_deleted = 1, stamp = ? WHERE transNo = ?', [stampStr, cleanTrans]);
+      await logAudit(tx, 'SALES', 'DELETE', cleanTrans, { is_deleted: 0 }, { is_deleted: 1 }, userName);
+    });
 
     revalidatePath('/sales');
     return { success: true };
@@ -219,8 +219,10 @@ export async function restoreSaleAction(transNo: string) {
     const existing = await db.get<any>('SELECT is_deleted FROM SALES WHERE transNo = ?', [cleanTrans]);
     if (!existing) return { error: `Sale ${cleanTrans} not found.` };
 
-    await db.run('UPDATE SALES SET is_deleted = 0, stamp = ? WHERE transNo = ?', [stampStr, cleanTrans]);
-    await logAudit(db, 'SALES', 'RESTORE', cleanTrans, { is_deleted: 1 }, { is_deleted: 0 }, userName);
+    await db.withActor(userName, async (tx) => {
+      await tx.run('UPDATE SALES SET is_deleted = 0, stamp = ? WHERE transNo = ?', [stampStr, cleanTrans]);
+      await logAudit(tx, 'SALES', 'RESTORE', cleanTrans, { is_deleted: 1 }, { is_deleted: 0 }, userName);
+    });
 
     revalidatePath('/sales');
     return { success: true };
@@ -253,30 +255,34 @@ export async function addLineItemAction(input: z.infer<typeof lineItemSchema>) {
     // Check composite PK (transNo, prodCode)
     const existing = await db.get<any>('SELECT is_deleted, quantity FROM SALESDETAIL WHERE transNo = ? AND prodCode = ?', [cleanTrans, cleanProd]);
     if (existing) {
-      if (existing.is_deleted === 1) {
-        await db.run('UPDATE SALESDETAIL SET quantity = ?, is_deleted = 0, stamp = ? WHERE transNo = ? AND prodCode = ?', [
-          validated.quantity,
-          stampStr,
-          cleanTrans,
-          cleanProd
-        ]);
-        await logAudit(db, 'SALESDETAIL', 'RESTORE', `${cleanTrans}:${cleanProd}`, { is_deleted: 1 }, { is_deleted: 0, quantity: validated.quantity }, userName);
+      if (existing.is_deleted === 1 || existing.is_deleted === true) {
+        await db.withActor(userName, async (tx) => {
+          await tx.run('UPDATE SALESDETAIL SET quantity = ?, is_deleted = 0, stamp = ? WHERE transNo = ? AND prodCode = ?', [
+            validated.quantity,
+            stampStr,
+            cleanTrans,
+            cleanProd
+          ]);
+          await logAudit(tx, 'SALESDETAIL', 'RESTORE', `${cleanTrans}:${cleanProd}`, { is_deleted: 1 }, { is_deleted: 0, quantity: validated.quantity }, userName);
+        });
         revalidatePath('/sales');
         return { success: true };
       }
       return { error: `Product ${cleanProd} is already on this sale. Please edit the existing line item instead.` };
     }
 
-    await db.run(`
-      INSERT INTO SALESDETAIL (transNo, prodCode, quantity, is_deleted, stamp)
-      VALUES (?, ?, ?, false, ?)
-    `, [cleanTrans, cleanProd, validated.quantity, stampStr]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        INSERT INTO SALESDETAIL (transNo, prodCode, quantity, is_deleted, stamp)
+        VALUES (?, ?, ?, false, ?)
+      `, [cleanTrans, cleanProd, validated.quantity, stampStr]);
 
-    await logAudit(db, 'SALESDETAIL', 'ADD', `${cleanTrans}:${cleanProd}`, null, {
-      transNo: cleanTrans,
-      prodCode: cleanProd,
-      quantity: validated.quantity,
-    }, userName);
+      await logAudit(tx, 'SALESDETAIL', 'ADD', `${cleanTrans}:${cleanProd}`, null, {
+        transNo: cleanTrans,
+        prodCode: cleanProd,
+        quantity: validated.quantity,
+      }, userName);
+    });
 
     revalidatePath('/sales');
     return { success: true };
@@ -298,13 +304,15 @@ export async function updateLineItemAction(input: z.infer<typeof lineItemSchema>
     const existing = await db.get<any>('SELECT quantity FROM SALESDETAIL WHERE transNo = ? AND prodCode = ?', [cleanTrans, cleanProd]);
     if (!existing) return { error: `Line item not found.` };
 
-    await db.run(`
-      UPDATE SALESDETAIL
-      SET quantity = ?, stamp = ?
-      WHERE transNo = ? AND prodCode = ?
-    `, [validated.quantity, stampStr, cleanTrans, cleanProd]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        UPDATE SALESDETAIL
+        SET quantity = ?, stamp = ?
+        WHERE transNo = ? AND prodCode = ?
+      `, [validated.quantity, stampStr, cleanTrans, cleanProd]);
 
-    await logAudit(db, 'SALESDETAIL', 'EDIT', `${cleanTrans}:${cleanProd}`, { quantity: existing.quantity }, { quantity: validated.quantity }, userName);
+      await logAudit(tx, 'SALESDETAIL', 'EDIT', `${cleanTrans}:${cleanProd}`, { quantity: existing.quantity }, { quantity: validated.quantity }, userName);
+    });
 
     revalidatePath('/sales');
     return { success: true };
@@ -325,8 +333,10 @@ export async function deleteLineItemAction(transNo: string, prodCode: string) {
     const existing = await db.get<any>('SELECT is_deleted FROM SALESDETAIL WHERE transNo = ? AND prodCode = ?', [cleanTrans, cleanProd]);
     if (!existing) return { error: `Line item not found.` };
 
-    await db.run('UPDATE SALESDETAIL SET is_deleted = 1, stamp = ? WHERE transNo = ? AND prodCode = ?', [stampStr, cleanTrans, cleanProd]);
-    await logAudit(db, 'SALESDETAIL', 'DELETE', `${cleanTrans}:${cleanProd}`, { is_deleted: 0 }, { is_deleted: 1 }, userName);
+    await db.withActor(userName, async (tx) => {
+      await tx.run('UPDATE SALESDETAIL SET is_deleted = 1, stamp = ? WHERE transNo = ? AND prodCode = ?', [stampStr, cleanTrans, cleanProd]);
+      await logAudit(tx, 'SALESDETAIL', 'DELETE', `${cleanTrans}:${cleanProd}`, { is_deleted: 0 }, { is_deleted: 1 }, userName);
+    });
 
     revalidatePath('/sales');
     return { success: true };
@@ -352,8 +362,10 @@ export async function restoreLineItemAction(transNo: string, prodCode: string) {
     const existing = await db.get<any>('SELECT is_deleted FROM SALESDETAIL WHERE transNo = ? AND prodCode = ?', [cleanTrans, cleanProd]);
     if (!existing) return { error: `Line item not found.` };
 
-    await db.run('UPDATE SALESDETAIL SET is_deleted = 0, stamp = ? WHERE transNo = ? AND prodCode = ?', [stampStr, cleanTrans, cleanProd]);
-    await logAudit(db, 'SALESDETAIL', 'RESTORE', `${cleanTrans}:${cleanProd}`, { is_deleted: 1 }, { is_deleted: 0 }, userName);
+    await db.withActor(userName, async (tx) => {
+      await tx.run('UPDATE SALESDETAIL SET is_deleted = 0, stamp = ? WHERE transNo = ? AND prodCode = ?', [stampStr, cleanTrans, cleanProd]);
+      await logAudit(tx, 'SALESDETAIL', 'RESTORE', `${cleanTrans}:${cleanProd}`, { is_deleted: 1 }, { is_deleted: 0 }, userName);
+    });
 
     revalidatePath('/sales');
     return { success: true };
@@ -457,15 +469,17 @@ export async function createSaleAction(input: CreateSaleInput) {
       }
     }
 
-    await db.batch(batchStatements);
+    await db.withActor(userName, async (tx) => {
+      await tx.batch(batchStatements);
 
-    await logAudit(db, 'SALES', 'ADD', transNo, null, {
-      transNo,
-      salesDate: validatedHeader.salesDate,
-      custNo: validatedHeader.custNo,
-      empNo: validatedHeader.empNo,
-      itemsCount: items.length,
-    }, userName);
+      await logAudit(tx, 'SALES', 'ADD', transNo, null, {
+        transNo,
+        salesDate: validatedHeader.salesDate,
+        custNo: validatedHeader.custNo,
+        empNo: validatedHeader.empNo,
+        itemsCount: items.length,
+      }, userName);
+    });
 
     revalidatePath('/sales');
     return { success: true, transNo };

@@ -62,9 +62,28 @@ describe('Task 3: Home KPI Modals & Simplified Module Stats / Audits', () => {
         JSON.stringify({ prodCode: 'P001', quantity: 4, is_deleted: 0, stamp: 'ADD' })
       )
     ).toBe('prodCode: P001 · quantity: 4');
+    expect(
+      formatAuditSummary({ jobCode: 'J015', jobDesc: 'Job Tester' }, null, 'J015')
+    ).toBe('jobCode: J015 · jobDesc: Job Tester');
+    expect(formatAuditSummary(null, null, 'PS0001')).toBe('PS0001');
+    expect(formatAuditSummary('[object Object]', null, '00068')).toBe('00068');
+    expect(
+      formatAuditSummary({ rights: ['view_sale', 'add_sale'] })
+    ).toBe('rights: view_sale, add_sale');
 
     const ts = formatAuditTimestamp('Sun Nov 29 2026 21:59:24 GMT+0800 (Philippine Standard Time)');
     expect(ts).toContain('Nov');
     expect(ts).not.toContain('Philippine Standard Time');
+  });
+
+  it('removes Running Total columns and formats breakdown dates in DashboardKpis.tsx', () => {
+    const src = fs.readFileSync(
+      path.resolve(root, 'src/components/home/DashboardKpis.tsx'),
+      'utf-8'
+    );
+    expect(src).not.toContain('Running Total');
+    expect(src).toContain('formatDate(s.salesDate)');
+    expect(src).toContain('formatDate(p.payDate)');
+    expect(src).toContain('formatDate(e.sepDate)');
   });
 });

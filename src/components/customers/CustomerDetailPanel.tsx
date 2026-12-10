@@ -189,7 +189,7 @@ export function CustomerDetailPanel({
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs pt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-1">
           <div>
             <span className="text-[11px] text-[#52615B] block">Total billed</span>
             <span className="text-base font-semibold font-mono text-[#17231F] mt-0.5 block">
@@ -214,54 +214,26 @@ export function CustomerDetailPanel({
               {formatUSD(summary.totalBalance ?? 0)}
             </span>
           </div>
-
-          <div>
-            <span className="text-[11px] text-[#52615B] block">Orders placed</span>
-            <span className="text-sm font-semibold font-mono text-[#17231F] mt-0.5 block">
-              {summary.ordersPlaced} ({summary.paymentCount} receipts)
-            </span>
-          </div>
-
-          <div>
-            <span className="text-[11px] text-[#52615B] block">Unpaid orders</span>
-            <span className="mt-0.5 block">
-              {summary.unpaidOrders > 0 ? (
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-medium bg-[#FBF2DD] text-[#956316] border border-[#F0E4C3]">
-                  {summary.unpaidOrders} awaiting
-                </span>
-              ) : (
-                <span className="text-xs font-mono text-[#52615B]">0</span>
-              )}
-            </span>
-          </div>
-
-          <div>
-            <span className="text-[11px] text-[#52615B] block">Last payment</span>
-            <span className="text-xs font-medium text-[#17231F] mt-0.5 block">
-              {summary.lastPaymentDate ? (
-                <>
-                  {formatDate(summary.lastPaymentDate)}{' '}
-                  <span className="text-[10px] font-mono text-[#52615B]">
-                    (OR #{summary.lastPaymentOrNo})
-                  </span>
-                </>
-              ) : (
-                '-'
-              )}
-            </span>
-          </div>
-
-          <div>
-            <span className="text-[11px] text-[#52615B] block">Customer since</span>
-            <span className="text-xs font-medium text-[#17231F] mt-0.5 block">
-              {summary.customerSince ? formatDate(summary.customerSince) : '-'}
-            </span>
-          </div>
         </div>
 
-        <p className="text-[10px] text-[#52615B] border-t border-[#E9EDEA] pt-2 mt-2 leading-relaxed">
-          Orders and dates come from this customer&apos;s sales. Only PAYMENT columns are entered here.
-        </p>
+        <div className="flex items-center justify-between border-t border-[#E9EDEA] pt-2.5 text-xs">
+          <span className="text-[11px] text-[#52615B]">
+            Orders placed:{' '}
+            <strong className="font-mono text-[#17231F]">
+              {summary.ordersPlaced} ({summary.paymentCount} receipts)
+            </strong>
+          </span>
+          <span className="text-[11px] text-[#52615B]">
+            Unpaid:{' '}
+            {summary.unpaidOrders > 0 ? (
+              <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-medium bg-[#FBF2DD] text-[#956316] border border-[#F0E4C3]">
+                {summary.unpaidOrders} awaiting
+              </span>
+            ) : (
+              <strong className="font-mono text-[#17231F]">0</strong>
+            )}
+          </span>
+        </div>
       </div>
 
       {/* 4. Table: Payment History */}

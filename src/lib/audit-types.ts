@@ -113,6 +113,19 @@ const AUDIT_HIDDEN_KEYS = new Set([
 ]);
 
 /**
+ * Safely normalizes database JSON/JSONB values (PG objects or SQLite strings) into JSON strings.
+ */
+export function toAuditJsonString(val: unknown): string | null {
+  if (val === null || val === undefined) return null;
+  if (typeof val === 'string') return val;
+  try {
+    return JSON.stringify(val);
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Maps database table names to short user-friendly entity labels.
  */
 export function formatAuditEntityLabel(tableName: string | null | undefined): string {
@@ -124,17 +137,42 @@ export function formatAuditEntityLabel(tableName: string | null | undefined): st
 /**
  * Converts serialized audit JSON payloads into a compact, readable summary line.
  */
+function formatAuditValue(val: unknown): string {
+  if (Array.isArray(val)) {
+    if (val.length === 0) return 'none';
+    if (val.length <= 3 && val.every((v) => typeof v !== 'object' || v === null)) {
+      return val.map((v) => String(v)).join(', ');
+    }
+    return `${val.length} items`;
+  }
+  if (val && typeof val === 'object') {
+    const entries = Object.entries(val as Record<string, unknown>)
+      .filter(([, inner]) => inner !== null && inner !== undefined && inner !== '')
+      .slice(0, 3)
+      .map(([k, inner]) => `${k}=${String(inner)}`);
+    return entries.length > 0 ? entries.join(', ') : '{}';
+  }
+  return String(val);
+}
+
 export function formatAuditSummary(
   newValues: string | Record<string, unknown> | null | undefined,
-  oldValues?: string | Record<string, unknown> | null | undefined
+  oldValues?: string | Record<string, unknown> | null | undefined,
+  recordKey?: string | null
 ): string {
   const source = newValues || oldValues;
-  if (!source) return '—';
+  if (!source) {
+    const cleanKey = recordKey ? String(recordKey).trim() : '';
+    return cleanKey ? cleanKey : '—';
+  }
 
   let parsed: Record<string, unknown> | null = null;
   if (typeof source === 'string') {
     const trimmed = source.trim();
-    if (!trimmed) return '—';
+    if (!trimmed || trimmed === '[object Object]') {
+      const cleanKey = recordKey ? String(recordKey).trim() : '';
+      return cleanKey ? cleanKey : 'Updated record';
+    }
     if (trimmed.startsWith('{')) {
       try {
         const candidate = JSON.parse(trimmed);
@@ -151,12 +189,17 @@ export function formatAuditSummary(
     parsed = source;
   }
 
-  if (!parsed) return '—';
+  if (!parsed) {
+    const cleanKey = recordKey ? String(recordKey).trim() : '';
+    return cleanKey ? cleanKey : '—';
+  }
 
   const parts = Object.entries(parsed)
     .filter(([key, val]) => !AUDIT_HIDDEN_KEYS.has(key) && val !== null && val !== undefined && val !== '')
     .slice(0, 3)
-    .map(([key, val]) => `${key}: ${String(val)}`);
+    .map(([key, val]) => `${key}: ${formatAuditValue(val)}`);
 
-  return parts.length > 0 ? parts.join(' · ') : 'Updated record';
+  if (parts.length > 0) return parts.join(' · ');
+  const cleanKey = recordKey ? String(recordKey).trim() : '';
+  return cleanKey ? `Updated ${cleanKey}` : 'Updated record';
 }

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { Modal } from '@/components/ui/Modal';
-import { formatUSD } from '@/lib/utils';
+import { formatDate, formatUSD } from '@/lib/utils';
 import type { HomeKPIData } from '@/lib/data/home';
 import { RightSideKpiPanel, type KpiCardItem } from '@/components/ui/RightSideKpiPanel';
 import {
@@ -127,7 +127,6 @@ export function DashboardKpis({ kpis, layout = 'grid' }: DashboardKpisProps) {
                     <th className="py-2 px-3">Date</th>
                     <th className="py-2 px-3">Customer</th>
                     <th className="py-2 px-3 text-right">Order Amount</th>
-                    <th className="py-2 px-3 text-right">Running Total</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-black/5 dark:divide-border font-mono text-xs">
@@ -137,19 +136,16 @@ export function DashboardKpis({ kpis, layout = 'grid' }: DashboardKpisProps) {
                         <td className="py-2 px-3 font-semibold text-[#041a24] dark:text-white">
                           #{s.transNo}
                         </td>
-                        <td className="py-2 px-3 text-[#41555f] dark:text-slate-300">{s.salesDate}</td>
+                        <td className="py-2 px-3 text-[#41555f] dark:text-slate-300">{formatDate(s.salesDate)}</td>
                         <td className="py-2 px-3 font-sans text-[#041a24] dark:text-white">{s.custName}</td>
                         <td className="py-2 px-3 text-right text-[#041a24] dark:text-white font-semibold">
                           {s.totalAmountFormatted}
-                        </td>
-                        <td className="py-2 px-3 text-right text-emerald-700 dark:text-emerald-400 font-bold">
-                          {s.runningTotalFormatted}
                         </td>
                       </tr>
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={5} className="py-4 text-center text-text-muted">
+                      <td colSpan={4} className="py-4 text-center text-text-muted">
                         Sales audit details loading...
                       </td>
                     </tr>
@@ -295,7 +291,6 @@ export function DashboardKpis({ kpis, layout = 'grid' }: DashboardKpisProps) {
                     <th className="py-2 px-3">Payment Date</th>
                     <th className="py-2 px-3">Applied To Trans</th>
                     <th className="py-2 px-3 text-right">Amount Paid</th>
-                    <th className="py-2 px-3 text-right">Running Total</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-black/5 dark:divide-border font-mono text-xs">
@@ -305,19 +300,16 @@ export function DashboardKpis({ kpis, layout = 'grid' }: DashboardKpisProps) {
                         <td className="py-2 px-3 font-semibold text-[#041a24] dark:text-white">
                           OR#{p.orNo}
                         </td>
-                        <td className="py-2 px-3 text-[#41555f] dark:text-slate-300">{p.payDate}</td>
+                        <td className="py-2 px-3 text-[#41555f] dark:text-slate-300">{formatDate(p.payDate)}</td>
                         <td className="py-2 px-3 text-[#041a24] dark:text-white">Sale #{p.transNo}</td>
                         <td className="py-2 px-3 text-right text-[#041a24] dark:text-white font-semibold">
                           {p.amountFormatted}
-                        </td>
-                        <td className="py-2 px-3 text-right text-emerald-700 dark:text-emerald-400 font-bold">
-                          {p.runningTotalFormatted}
                         </td>
                       </tr>
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={5} className="py-4 text-center text-text-muted">
+                      <td colSpan={4} className="py-4 text-center text-text-muted">
                         Receipt data loading...
                       </td>
                     </tr>
@@ -389,7 +381,7 @@ export function DashboardKpis({ kpis, layout = 'grid' }: DashboardKpisProps) {
                             </span>
                           ) : (
                             <span className="px-1.5 py-0.5 rounded-[2px] text-[10px] font-semibold bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300 border border-red-300 dark:border-red-800">
-                              Separated ({e.sepDate})
+                              Separated ({formatDate(e.sepDate)})
                             </span>
                           )}
                         </td>

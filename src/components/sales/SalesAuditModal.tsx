@@ -137,7 +137,7 @@ export function SalesAuditModal({
                           </div>
                         </td>
                         <td className="px-3.5 py-2.5 text-[11px] text-slate-600 dark:text-slate-300 max-w-[240px] truncate">
-                          {formatAuditSummary(a.newValues, a.oldValues)}
+                          {formatAuditSummary(a.newValues, a.oldValues, a.recordKey)}
                         </td>
                         <td className="px-3.5 py-2.5 text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
                           {a.actionBy}

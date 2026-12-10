@@ -1,5 +1,6 @@
 import { getHopeDb, type HopeDatabase } from '@/lib/hope-db';
 import { hasRight, normalizeRole } from '@/lib/permissions';
+import { toAuditJsonString } from '@/lib/audit-types';
 import { normalizeDbDate } from '@/lib/utils';
 
 // ========================================================================
@@ -183,7 +184,7 @@ export async function getHumanResourcesPageData(
   const isAdmin = normRole === 'admin' || normRole === 'superadmin';
   const canViewJobHistory = hasRight(userRole, userRights, 'view_job_history');
 
-  // 1. Query all employees with derived current job assignment
+  // 1. Query employees (regular Users receive Active records only from server)
   const empRows = await db.query(`
     SELECT 
       e.empNo, 
@@ -252,14 +253,13 @@ export async function getHumanResourcesPageData(
         LIMIT 1
       ) AS currentEffDate
     FROM EMPLOYEE e
+    ${!isAdmin ? 'WHERE e.is_deleted = 0' : ''}
     ORDER BY e.empNo ASC
   `);
 
   const employees: EmployeeItem[] = empRows.map((r) => {
     const isDeleted = Boolean(r.is_deleted === 1 || r.is_deleted === true || r.is_deleted === '1');
     const sepNormalized = r.sepDate ? normalizeDbDate(r.sepDate) : null;
-    const isSeparated = Boolean(sepNormalized && sepNormalized.trim() !== '');
-    const isInactive = isDeleted || isSeparated;
 
     return {
       empNo: String(r.empNo),
@@ -271,7 +271,7 @@ export async function getHumanResourcesPageData(
       hireDate: normalizeDbDate(r.hireDate),
       sepDate: sepNormalized,
       isDeleted,
-      status: isInactive ? 'Inactive' : 'Active',
+      status: isDeleted ? 'Inactive' : 'Active',
       stamp: r.stamp ? String(r.stamp) : null,
       currentJobCode: r.currentJobCode ? String(r.currentJobCode) : null,
       currentJobDesc: r.currentJobDesc ? String(r.currentJobDesc) : null,
@@ -302,6 +302,7 @@ export async function getHumanResourcesPageData(
           )
       ) AS activeStaffCount
     FROM JOB j
+    ${!isAdmin ? 'WHERE j.is_deleted = 0' : ''}
     ORDER BY j.jobCode ASC
   `);
 
@@ -337,6 +338,7 @@ export async function getHumanResourcesPageData(
           )
       ) AS activeStaffCount
     FROM DEPARTMENT d
+    ${!isAdmin ? 'WHERE d.is_deleted = 0' : ''}
     ORDER BY d.deptCode ASC
   `);
 
@@ -367,6 +369,7 @@ export async function getHumanResourcesPageData(
     FROM JOBHISTORY jh
     LEFT JOIN JOB j ON j.jobCode = jh.jobCode
     LEFT JOIN DEPARTMENT d ON d.deptCode = jh.deptCode
+    ${!isAdmin ? 'WHERE jh.is_deleted = 0' : ''}
     ORDER BY jh.effDate DESC, jh.empNo ASC
   `);
 
@@ -398,7 +401,7 @@ export async function getHumanResourcesPageData(
 
   const deptDistribution: Record<string, number> = {};
   for (const emp of employees) {
-    if (emp.status === 'Active' && emp.currentDeptName) {
+    if (emp.status === 'Active' && !emp.sepDate && emp.currentDeptName) {
       deptDistribution[emp.currentDeptName] = (deptDistribution[emp.currentDeptName] || 0) + 1;
     }
   }
@@ -423,20 +426,20 @@ export async function getHumanResourcesPageData(
     const auditRows = await db.query(`
       SELECT audit_id, table_name, action, record_key, old_values, new_values, action_by, action_at
       FROM audit_log
-      WHERE table_name IN ('EMPLOYEE', 'JOB', 'DEPARTMENT', 'JOBHISTORY')
+      WHERE UPPER(table_name) IN ('EMPLOYEE', 'JOB', 'DEPARTMENT', 'JOBHISTORY')
       ORDER BY audit_id DESC
       LIMIT 30
     `);
 
     recentAudits = auditRows.map((a) => ({
       auditId: Number(a.audit_id),
-      tableName: String(a.table_name),
+      tableName: String(a.table_name).toUpperCase(),
       action: a.action,
       recordKey: String(a.record_key || ''),
-      oldValues: a.old_values ? String(a.old_values) : null,
-      newValues: a.new_values ? String(a.new_values) : null,
+      oldValues: toAuditJsonString(a.old_values),
+      newValues: toAuditJsonString(a.new_values),
       actionBy: String(a.action_by || 'system'),
-      actionAt: String(a.action_at || ''),
+      actionAt: a.action_at ? String(a.action_at) : '',
     }));
   } catch {
     // Audit table may be empty or inaccessible

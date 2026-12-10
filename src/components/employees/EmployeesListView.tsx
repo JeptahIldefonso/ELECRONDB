@@ -4,7 +4,6 @@ import React, { useState, useMemo, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Users,
-  Building2,
   Search,
   Plus,
   History,
@@ -1162,36 +1161,6 @@ export function EmployeesListView({
             subtitle="LIVE"
             cards={statBarCards}
           />
-
-          {/* Department Breakdown Card (matching Image 2 distribution) */}
-          <div className="rounded-[12px] border border-[#E2E7E4] dark:border-border bg-white dark:bg-surface-1 p-3 shadow-2xs font-sans">
-            <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Staffing Distribution
-              </span>
-              <Building2 className="w-3.5 h-3.5 text-slate-400" />
-            </div>
-
-            <div className="space-y-1.5 text-xs">
-              {initialDepartments
-                .filter((d) => !d.isDeleted)
-                .sort((a, b) => (b.activeStaffCount ?? 0) - (a.activeStaffCount ?? 0))
-                .slice(0, 5)
-                .map((d) => (
-                <div
-                  key={d.deptCode}
-                  className="flex items-center justify-between py-1 px-1.5 rounded hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                >
-                  <span className="text-slate-700 dark:text-slate-300 truncate max-w-[140px]">
-                    {d.deptName}
-                  </span>
-                  <span className="font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-                    {d.activeStaffCount}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
 
           {/* Next ID Card */}
           <div className="rounded-[12px] border border-[#041a24]/15 dark:border-slate-800 bg-[#041a24]/5 dark:bg-slate-800/50 p-3 text-xs font-sans">

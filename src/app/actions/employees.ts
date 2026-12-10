@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getHopeDb, sanitizeDbError, isDatabaseReadOnly, type HopeDatabase } from '@/lib/hope-db';
+import { recordFallbackAuditLog } from '@/lib/audit';
 import { getCurrentUser, checkUserPermission } from './auth';
 import { validateUniqueEffDate } from '@/lib/hr-validation';
 import { normalizeDbDate } from '@/lib/utils';
@@ -39,22 +40,23 @@ async function ensurePermission(rightCode: string) {
   return auth.user?.fullName || auth.user?.email?.split('@')[0] || 'staff';
 }
 
-async function logAudit(db: HopeDatabase, tableName: string, action: string, recordKey: string, oldValues: any, newValues: any, actionBy: string) {
-  try {
-    await db.run(`
-      INSERT INTO audit_log (table_name, action, record_key, old_values, new_values, action_by)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `, [
-      tableName,
-      action,
-      recordKey,
-      oldValues ? JSON.stringify(oldValues) : null,
-      newValues ? JSON.stringify(newValues) : null,
-      actionBy
-    ]);
-  } catch {
-    // Non-blocking
-  }
+async function logAudit(
+  db: HopeDatabase,
+  tableName: string,
+  action: 'ADD' | 'EDIT' | 'DELETE' | 'RESTORE',
+  recordKey: string,
+  oldValues: any,
+  newValues: any,
+  actionBy: string
+) {
+  await recordFallbackAuditLog(db, {
+    tableName,
+    action,
+    recordKey,
+    oldValues,
+    newValues,
+    actionBy,
+  });
 }
 
 // ========================================================================
@@ -169,48 +171,50 @@ export async function addEmployeeAction(input: AddEmployeeInput) {
     const nextEmpNo = String(nextNum).padStart(5, '0');
     const stampStr = getStampString('CREATED', userName);
 
-    await db.batch([
-      {
-        sql: `INSERT INTO EMPLOYEE (empNo, lastName, firstName, gender, birthDate, hireDate, sepDate, is_deleted, stamp) VALUES (?, ?, ?, ?, ?, ?, NULL, false, ?)`,
-        args: [
-          nextEmpNo,
-          validated.lastName,
-          validated.firstName,
-          validated.gender.toUpperCase(),
-          validated.birthDate,
-          validated.hireDate,
-          stampStr
-        ],
-      },
-      {
-        sql: `INSERT INTO JOBHISTORY (empNo, jobCode, effDate, salary, deptCode, is_deleted, stamp) VALUES (?, ?, ?, ?, ?, false, ?)`,
-        args: [
-          nextEmpNo,
-          validated.jobCode,
-          effDate,
-          validated.salary,
-          validated.deptCode,
-          stampStr
-        ],
-      },
-    ]);
+    await db.withActor(userName, async (tx) => {
+      await tx.batch([
+        {
+          sql: `INSERT INTO EMPLOYEE (empNo, lastName, firstName, gender, birthDate, hireDate, sepDate, is_deleted, stamp) VALUES (?, ?, ?, ?, ?, ?, NULL, false, ?)`,
+          args: [
+            nextEmpNo,
+            validated.lastName,
+            validated.firstName,
+            validated.gender.toUpperCase(),
+            validated.birthDate,
+            validated.hireDate,
+            stampStr
+          ],
+        },
+        {
+          sql: `INSERT INTO JOBHISTORY (empNo, jobCode, effDate, salary, deptCode, is_deleted, stamp) VALUES (?, ?, ?, ?, ?, false, ?)`,
+          args: [
+            nextEmpNo,
+            validated.jobCode,
+            effDate,
+            validated.salary,
+            validated.deptCode,
+            stampStr
+          ],
+        },
+      ]);
 
-    await logAudit(db, 'EMPLOYEE', 'ADD', nextEmpNo, null, {
-      empNo: nextEmpNo,
-      lastName: validated.lastName,
-      firstName: validated.firstName,
-      gender: validated.gender.toUpperCase(),
-      birthDate: validated.birthDate,
-      hireDate: validated.hireDate,
-    }, userName);
+      await logAudit(tx, 'EMPLOYEE', 'ADD', nextEmpNo, null, {
+        empNo: nextEmpNo,
+        lastName: validated.lastName,
+        firstName: validated.firstName,
+        gender: validated.gender.toUpperCase(),
+        birthDate: validated.birthDate,
+        hireDate: validated.hireDate,
+      }, userName);
 
-    await logAudit(db, 'JOBHISTORY', 'ADD', `${nextEmpNo}:${validated.jobCode}:${effDate}`, null, {
-      empNo: nextEmpNo,
-      jobCode: validated.jobCode,
-      effDate,
-      salary: validated.salary,
-      deptCode: validated.deptCode,
-    }, userName);
+      await logAudit(tx, 'JOBHISTORY', 'ADD', `${nextEmpNo}:${validated.jobCode}:${effDate}`, null, {
+        empNo: nextEmpNo,
+        jobCode: validated.jobCode,
+        effDate,
+        salary: validated.salary,
+        deptCode: validated.deptCode,
+      }, userName);
+    });
 
     revalidatePath('/employees');
     return { success: true, empNo: nextEmpNo };
@@ -267,42 +271,44 @@ export async function updateEmployeeAction(input: UpdateEmployeeInput) {
       return { error: 'Separation date cannot be earlier than hire date.' };
     }
 
-    await db.run(`
-      UPDATE EMPLOYEE
-      SET lastName = ?,
-          firstName = ?,
-          gender = ?,
-          birthDate = ?,
-          hireDate = ?,
-          sepDate = ?,
-          stamp = ?
-      WHERE empNo = ?
-    `, [
-      validated.lastName,
-      validated.firstName,
-      validated.gender.toUpperCase(),
-      validated.birthDate,
-      validated.hireDate,
-      sepVal,
-      stampStr,
-      cleanEmpNo
-    ]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        UPDATE EMPLOYEE
+        SET lastName = ?,
+            firstName = ?,
+            gender = ?,
+            birthDate = ?,
+            hireDate = ?,
+            sepDate = ?,
+            stamp = ?
+        WHERE empNo = ?
+      `, [
+        validated.lastName,
+        validated.firstName,
+        validated.gender.toUpperCase(),
+        validated.birthDate,
+        validated.hireDate,
+        sepVal,
+        stampStr,
+        cleanEmpNo
+      ]);
 
-    await logAudit(db, 'EMPLOYEE', 'EDIT', cleanEmpNo, {
-      lastName: existing.lastName,
-      firstName: existing.firstName,
-      gender: existing.gender,
-      birthDate: existing.birthDate,
-      hireDate: existing.hireDate,
-      sepDate: existing.sepDate,
-    }, {
-      lastName: validated.lastName,
-      firstName: validated.firstName,
-      gender: validated.gender.toUpperCase(),
-      birthDate: validated.birthDate,
-      hireDate: validated.hireDate,
-      sepDate: sepVal,
-    }, userName);
+      await logAudit(tx, 'EMPLOYEE', 'EDIT', cleanEmpNo, {
+        lastName: existing.lastName,
+        firstName: existing.firstName,
+        gender: existing.gender,
+        birthDate: existing.birthDate,
+        hireDate: existing.hireDate,
+        sepDate: existing.sepDate,
+      }, {
+        lastName: validated.lastName,
+        firstName: validated.firstName,
+        gender: validated.gender.toUpperCase(),
+        birthDate: validated.birthDate,
+        hireDate: validated.hireDate,
+        sepDate: sepVal,
+      }, userName);
+    });
 
     revalidatePath('/employees');
     return { success: true };
@@ -327,25 +333,25 @@ export async function deleteEmployeeAction(empNo: string) {
     const stampStr = getStampString('DELETED', userName);
 
     const db = getSqliteDb();
-    const existing = await db.get<any>('SELECT is_deleted, sepDate FROM EMPLOYEE WHERE empNo = ?', [cleanEmpNo]);
+    const existing = await db.get<any>('SELECT is_deleted, firstName, lastName FROM EMPLOYEE WHERE empNo = ?', [cleanEmpNo]);
     if (!existing) return { error: `Employee ${cleanEmpNo} not found.` };
 
-        const today = new Date().toISOString().split('T')[0];
+    await db.withActor(userName, async (tx) => {
+      // Cascade soft-delete active job history first without mutating sepDate
+      await tx.run(`
+        UPDATE JOBHISTORY
+        SET is_deleted = 1, stamp = ?
+        WHERE empNo = ? AND is_deleted = 0
+      `, [stampStr, cleanEmpNo]);
 
-    // Cascade soft-delete active job history first
-    await db.run(`
-      UPDATE JOBHISTORY
-      SET is_deleted = 1, stamp = ?
-      WHERE empNo = ? AND is_deleted = 0
-    `, [stampStr, cleanEmpNo]);
+      await tx.run(`
+        UPDATE EMPLOYEE
+        SET is_deleted = 1, stamp = ?
+        WHERE empNo = ?
+      `, [stampStr, cleanEmpNo]);
 
-    await db.run(`
-      UPDATE EMPLOYEE
-      SET is_deleted = 1, stamp = ?, sepDate = COALESCE(sepDate, ?)
-      WHERE empNo = ?
-    `, [stampStr, today, cleanEmpNo]);
-
-    await logAudit(db, 'EMPLOYEE', 'DELETE', cleanEmpNo, { is_deleted: 0 }, { is_deleted: 1 }, userName);
+      await logAudit(tx, 'EMPLOYEE', 'DELETE', cleanEmpNo, { is_deleted: 0 }, { empNo: cleanEmpNo, firstName: existing.firstName, lastName: existing.lastName, is_deleted: 1 }, userName);
+    });
 
     revalidatePath('/employees');
     return { success: true };
@@ -369,13 +375,15 @@ export async function restoreEmployeeAction(empNo: string) {
     const existing = await db.get<any>('SELECT is_deleted FROM EMPLOYEE WHERE empNo = ?', [cleanEmpNo]);
     if (!existing) return { error: `Employee ${cleanEmpNo} not found.` };
 
-    await db.run(`
-      UPDATE EMPLOYEE
-      SET is_deleted = 0, stamp = ?
-      WHERE empNo = ?
-    `, [stampStr, cleanEmpNo]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        UPDATE EMPLOYEE
+        SET is_deleted = 0, stamp = ?
+        WHERE empNo = ?
+      `, [stampStr, cleanEmpNo]);
 
-    await logAudit(db, 'EMPLOYEE', 'RESTORE', cleanEmpNo, { is_deleted: 1 }, { is_deleted: 0 }, userName);
+      await logAudit(tx, 'EMPLOYEE', 'RESTORE', cleanEmpNo, { is_deleted: 1 }, { empNo: cleanEmpNo, is_deleted: 0 }, userName);
+    });
 
     revalidatePath('/employees');
     return { success: true };
@@ -404,22 +412,26 @@ export async function addJobAction(jobCode: string, jobDesc: string) {
     const db = getSqliteDb();
     const existing = await db.get<any>('SELECT jobCode, is_deleted FROM JOB WHERE jobCode = ?', [code]);
     if (existing) {
-      if (existing.is_deleted === 1) {
+      if (existing.is_deleted === 1 || existing.is_deleted === true) {
         // If previously soft-deleted, reactivate
-        await db.run('UPDATE JOB SET jobDesc = ?, is_deleted = 0, stamp = ? WHERE jobCode = ?', [desc, stampStr, code]);
-        await logAudit(db, 'JOB', 'RESTORE', code, { is_deleted: 1 }, { is_deleted: 0, jobDesc: desc }, userName);
+        await db.withActor(userName, async (tx) => {
+          await tx.run('UPDATE JOB SET jobDesc = ?, is_deleted = 0, stamp = ? WHERE jobCode = ?', [desc, stampStr, code]);
+          await logAudit(tx, 'JOB', 'RESTORE', code, { is_deleted: 1 }, { is_deleted: 0, jobDesc: desc }, userName);
+        });
         revalidatePath('/employees');
         return { success: true };
       }
       return { error: `Job code "${code}" already exists.` };
     }
 
-    await db.run(`
-      INSERT INTO JOB (jobCode, jobDesc, is_deleted, stamp)
-      VALUES (?, ?, false, ?)
-    `, [code, desc, stampStr]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        INSERT INTO JOB (jobCode, jobDesc, is_deleted, stamp)
+        VALUES (?, ?, false, ?)
+      `, [code, desc, stampStr]);
 
-    await logAudit(db, 'JOB', 'ADD', code, null, { jobCode: code, jobDesc: desc }, userName);
+      await logAudit(tx, 'JOB', 'ADD', code, null, { jobCode: code, jobDesc: desc }, userName);
+    });
 
     revalidatePath('/employees');
     return { success: true };
@@ -448,9 +460,11 @@ export async function updateJobAction(jobCode: string, jobDesc: string) {
     const existing = await db.get<any>('SELECT jobDesc FROM JOB WHERE jobCode = ?', [code]);
     if (!existing) return { error: `Job ${code} not found.` };
 
-    await db.run('UPDATE JOB SET jobDesc = ?, stamp = ? WHERE jobCode = ?', [desc, stampStr, code]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run('UPDATE JOB SET jobDesc = ?, stamp = ? WHERE jobCode = ?', [desc, stampStr, code]);
 
-    await logAudit(db, 'JOB', 'EDIT', code, { jobDesc: existing.jobDesc }, { jobDesc: desc }, userName);
+      await logAudit(tx, 'JOB', 'EDIT', code, { jobDesc: existing.jobDesc }, { jobDesc: desc }, userName);
+    });
 
     revalidatePath('/employees');
     return { success: true };
@@ -474,9 +488,11 @@ export async function deleteJobAction(jobCode: string) {
     const existing = await db.get<any>('SELECT is_deleted FROM JOB WHERE jobCode = ?', [code]);
     if (!existing) return { error: `Job ${code} not found.` };
 
-    await db.run('UPDATE JOB SET is_deleted = 1, stamp = ? WHERE jobCode = ?', [stampStr, code]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run('UPDATE JOB SET is_deleted = 1, stamp = ? WHERE jobCode = ?', [stampStr, code]);
 
-    await logAudit(db, 'JOB', 'DELETE', code, { is_deleted: 0 }, { is_deleted: 1 }, userName);
+      await logAudit(tx, 'JOB', 'DELETE', code, { is_deleted: 0 }, { is_deleted: 1 }, userName);
+    });
 
     revalidatePath('/employees');
     return { success: true };
@@ -500,9 +516,11 @@ export async function restoreJobAction(jobCode: string) {
     const existing = await db.get<any>('SELECT is_deleted FROM JOB WHERE jobCode = ?', [code]);
     if (!existing) return { error: `Job ${code} not found.` };
 
-    await db.run('UPDATE JOB SET is_deleted = 0, stamp = ? WHERE jobCode = ?', [stampStr, code]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run('UPDATE JOB SET is_deleted = 0, stamp = ? WHERE jobCode = ?', [stampStr, code]);
 
-    await logAudit(db, 'JOB', 'RESTORE', code, { is_deleted: 1 }, { is_deleted: 0 }, userName);
+      await logAudit(tx, 'JOB', 'RESTORE', code, { is_deleted: 1 }, { is_deleted: 0 }, userName);
+    });
 
     revalidatePath('/employees');
     return { success: true };
@@ -531,21 +549,25 @@ export async function addDepartmentAction(deptCode: string, deptName: string) {
     const db = getSqliteDb();
     const existing = await db.get<any>('SELECT deptCode, is_deleted FROM DEPARTMENT WHERE deptCode = ?', [code]);
     if (existing) {
-      if (existing.is_deleted === 1) {
-        await db.run('UPDATE DEPARTMENT SET deptName = ?, is_deleted = 0, stamp = ? WHERE deptCode = ?', [name, stampStr, code]);
-        await logAudit(db, 'DEPARTMENT', 'RESTORE', code, { is_deleted: 1 }, { is_deleted: 0, deptName: name }, userName);
+      if (existing.is_deleted === 1 || existing.is_deleted === true) {
+        await db.withActor(userName, async (tx) => {
+          await tx.run('UPDATE DEPARTMENT SET deptName = ?, is_deleted = 0, stamp = ? WHERE deptCode = ?', [name, stampStr, code]);
+          await logAudit(tx, 'DEPARTMENT', 'RESTORE', code, { is_deleted: 1 }, { is_deleted: 0, deptName: name }, userName);
+        });
         revalidatePath('/employees');
         return { success: true };
       }
       return { error: `Department code "${code}" already exists.` };
     }
 
-    await db.run(`
-      INSERT INTO DEPARTMENT (deptCode, deptName, is_deleted, stamp)
-      VALUES (?, ?, false, ?)
-    `, [code, name, stampStr]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        INSERT INTO DEPARTMENT (deptCode, deptName, is_deleted, stamp)
+        VALUES (?, ?, false, ?)
+      `, [code, name, stampStr]);
 
-    await logAudit(db, 'DEPARTMENT', 'ADD', code, null, { deptCode: code, deptName: name }, userName);
+      await logAudit(tx, 'DEPARTMENT', 'ADD', code, null, { deptCode: code, deptName: name }, userName);
+    });
 
     revalidatePath('/employees');
     return { success: true };
@@ -574,9 +596,11 @@ export async function updateDepartmentAction(deptCode: string, deptName: string)
     const existing = await db.get<any>('SELECT deptName FROM DEPARTMENT WHERE deptCode = ?', [code]);
     if (!existing) return { error: `Department ${code} not found.` };
 
-    await db.run('UPDATE DEPARTMENT SET deptName = ?, stamp = ? WHERE deptCode = ?', [name, stampStr, code]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run('UPDATE DEPARTMENT SET deptName = ?, stamp = ? WHERE deptCode = ?', [name, stampStr, code]);
 
-    await logAudit(db, 'DEPARTMENT', 'EDIT', code, { deptName: existing.deptName }, { deptName: name }, userName);
+      await logAudit(tx, 'DEPARTMENT', 'EDIT', code, { deptName: existing.deptName }, { deptName: name }, userName);
+    });
 
     revalidatePath('/employees');
     return { success: true };
@@ -600,9 +624,11 @@ export async function deleteDepartmentAction(deptCode: string) {
     const existing = await db.get<any>('SELECT is_deleted FROM DEPARTMENT WHERE deptCode = ?', [code]);
     if (!existing) return { error: `Department ${code} not found.` };
 
-    await db.run('UPDATE DEPARTMENT SET is_deleted = 1, stamp = ? WHERE deptCode = ?', [stampStr, code]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run('UPDATE DEPARTMENT SET is_deleted = 1, stamp = ? WHERE deptCode = ?', [stampStr, code]);
 
-    await logAudit(db, 'DEPARTMENT', 'DELETE', code, { is_deleted: 0 }, { is_deleted: 1 }, userName);
+      await logAudit(tx, 'DEPARTMENT', 'DELETE', code, { is_deleted: 0 }, { is_deleted: 1 }, userName);
+    });
 
     revalidatePath('/employees');
     return { success: true };
@@ -626,9 +652,11 @@ export async function restoreDepartmentAction(deptCode: string) {
     const existing = await db.get<any>('SELECT is_deleted FROM DEPARTMENT WHERE deptCode = ?', [code]);
     if (!existing) return { error: `Department ${code} not found.` };
 
-    await db.run('UPDATE DEPARTMENT SET is_deleted = 0, stamp = ? WHERE deptCode = ?', [stampStr, code]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run('UPDATE DEPARTMENT SET is_deleted = 0, stamp = ? WHERE deptCode = ?', [stampStr, code]);
 
-    await logAudit(db, 'DEPARTMENT', 'RESTORE', code, { is_deleted: 1 }, { is_deleted: 0 }, userName);
+      await logAudit(tx, 'DEPARTMENT', 'RESTORE', code, { is_deleted: 1 }, { is_deleted: 0 }, userName);
+    });
 
     revalidatePath('/employees');
     return { success: true };
@@ -688,17 +716,19 @@ export async function addJobHistoryAction(input: JobHistoryInput) {
     `, [cleanEmpNo, cleanJobCode, validated.effDate]);
 
     if (existing) {
-      if (existing.is_deleted === 1) {
-        await db.run(`
-          UPDATE JOBHISTORY 
-          SET salary = ?, deptCode = ?, is_deleted = 0, stamp = ?
-          WHERE empNo = ? AND jobCode = ? AND effDate = ?
-        `, [validated.salary, cleanDeptCode, stampStr, cleanEmpNo, cleanJobCode, validated.effDate]);
+      if (existing.is_deleted === 1 || existing.is_deleted === true) {
+        await db.withActor(userName, async (tx) => {
+          await tx.run(`
+            UPDATE JOBHISTORY 
+            SET salary = ?, deptCode = ?, is_deleted = 0, stamp = ?
+            WHERE empNo = ? AND jobCode = ? AND effDate = ?
+          `, [validated.salary, cleanDeptCode, stampStr, cleanEmpNo, cleanJobCode, validated.effDate]);
 
-        await logAudit(db, 'JOBHISTORY', 'RESTORE', `${cleanEmpNo}:${cleanJobCode}:${validated.effDate}`, null, {
-          salary: validated.salary,
-          deptCode: cleanDeptCode,
-        }, userName);
+          await logAudit(tx, 'JOBHISTORY', 'RESTORE', `${cleanEmpNo}:${cleanJobCode}:${validated.effDate}`, null, {
+            salary: validated.salary,
+            deptCode: cleanDeptCode,
+          }, userName);
+        });
 
         revalidatePath('/employees');
         return { success: true };
@@ -706,18 +736,20 @@ export async function addJobHistoryAction(input: JobHistoryInput) {
       return { error: `A job history record for ${cleanJobCode} on ${validated.effDate} already exists for this employee.` };
     }
 
-    await db.run(`
-      INSERT INTO JOBHISTORY (empNo, jobCode, effDate, salary, deptCode, is_deleted, stamp)
-      VALUES (?, ?, ?, ?, ?, false, ?)
-    `, [cleanEmpNo, cleanJobCode, validated.effDate, validated.salary, cleanDeptCode, stampStr]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        INSERT INTO JOBHISTORY (empNo, jobCode, effDate, salary, deptCode, is_deleted, stamp)
+        VALUES (?, ?, ?, ?, ?, false, ?)
+      `, [cleanEmpNo, cleanJobCode, validated.effDate, validated.salary, cleanDeptCode, stampStr]);
 
-    await logAudit(db, 'JOBHISTORY', 'ADD', `${cleanEmpNo}:${cleanJobCode}:${validated.effDate}`, null, {
-      empNo: cleanEmpNo,
-      jobCode: cleanJobCode,
-      effDate: validated.effDate,
-      salary: validated.salary,
-      deptCode: cleanDeptCode,
-    }, userName);
+      await logAudit(tx, 'JOBHISTORY', 'ADD', `${cleanEmpNo}:${cleanJobCode}:${validated.effDate}`, null, {
+        empNo: cleanEmpNo,
+        jobCode: cleanJobCode,
+        effDate: validated.effDate,
+        salary: validated.salary,
+        deptCode: cleanDeptCode,
+      }, userName);
+    });
 
     revalidatePath('/employees');
     return { success: true };
@@ -760,19 +792,21 @@ export async function updateJobHistoryAction(input: {
       return { error: 'Job history record not found.' };
     }
 
-    await db.run(`
-      UPDATE JOBHISTORY
-      SET salary = ?, deptCode = ?, stamp = ?
-      WHERE empNo = ? AND jobCode = ? AND effDate = ?
-    `, [input.salary, cleanDeptCode, stampStr, cleanEmpNo, cleanJobCode, cleanEffDate]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        UPDATE JOBHISTORY
+        SET salary = ?, deptCode = ?, stamp = ?
+        WHERE empNo = ? AND jobCode = ? AND effDate = ?
+      `, [input.salary, cleanDeptCode, stampStr, cleanEmpNo, cleanJobCode, cleanEffDate]);
 
-    await logAudit(db, 'JOBHISTORY', 'EDIT', `${cleanEmpNo}:${cleanJobCode}:${cleanEffDate}`, {
-      salary: existing.salary,
-      deptCode: existing.deptCode,
-    }, {
-      salary: input.salary,
-      deptCode: cleanDeptCode,
-    }, userName);
+      await logAudit(tx, 'JOBHISTORY', 'EDIT', `${cleanEmpNo}:${cleanJobCode}:${cleanEffDate}`, {
+        salary: existing.salary,
+        deptCode: existing.deptCode,
+      }, {
+        salary: input.salary,
+        deptCode: cleanDeptCode,
+      }, userName);
+    });
 
     revalidatePath('/employees');
     return { success: true };
@@ -802,13 +836,15 @@ export async function deleteJobHistoryAction(empNo: string, jobCode: string, eff
 
     if (!existing) return { error: 'Job history record not found.' };
 
-    await db.run(`
-      UPDATE JOBHISTORY
-      SET is_deleted = 1, stamp = ?
-      WHERE empNo = ? AND jobCode = ? AND effDate = ?
-    `, [stampStr, cleanEmpNo, cleanJobCode, cleanEffDate]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        UPDATE JOBHISTORY
+        SET is_deleted = 1, stamp = ?
+        WHERE empNo = ? AND jobCode = ? AND effDate = ?
+      `, [stampStr, cleanEmpNo, cleanJobCode, cleanEffDate]);
 
-    await logAudit(db, 'JOBHISTORY', 'DELETE', `${cleanEmpNo}:${cleanJobCode}:${cleanEffDate}`, { is_deleted: 0 }, { is_deleted: 1 }, userName);
+      await logAudit(tx, 'JOBHISTORY', 'DELETE', `${cleanEmpNo}:${cleanJobCode}:${cleanEffDate}`, { is_deleted: 0 }, { is_deleted: 1 }, userName);
+    });
 
     revalidatePath('/employees');
     return { success: true };
@@ -850,13 +886,15 @@ export async function restoreJobHistoryAction(empNo: string, jobCode: string, ef
       return { error: uniqueCheck.error || 'Duplicate effective date.' };
     }
 
-    await db.run(`
-      UPDATE JOBHISTORY
-      SET is_deleted = 0, stamp = ?
-      WHERE empNo = ? AND jobCode = ? AND effDate = ?
-    `, [stampStr, cleanEmpNo, cleanJobCode, cleanEffDate]);
+    await db.withActor(userName, async (tx) => {
+      await tx.run(`
+        UPDATE JOBHISTORY
+        SET is_deleted = 0, stamp = ?
+        WHERE empNo = ? AND jobCode = ? AND effDate = ?
+      `, [stampStr, cleanEmpNo, cleanJobCode, cleanEffDate]);
 
-    await logAudit(db, 'JOBHISTORY', 'RESTORE', `${cleanEmpNo}:${cleanJobCode}:${cleanEffDate}`, { is_deleted: 1 }, { is_deleted: 0 }, userName);
+      await logAudit(tx, 'JOBHISTORY', 'RESTORE', `${cleanEmpNo}:${cleanJobCode}:${cleanEffDate}`, { is_deleted: 1 }, { is_deleted: 0 }, userName);
+    });
 
     revalidatePath('/employees');
     return { success: true };

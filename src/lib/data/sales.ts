@@ -1,5 +1,6 @@
 import { getHopeDb, type HopeDatabase } from '@/lib/hope-db';
 import { computeSaleBalance, suggestNextOrNo } from '@/lib/payment-balance';
+import { toAuditJsonString } from '@/lib/audit-types';
 import { normalizeDbDate } from '@/lib/utils';
 
 // ========================================================================
@@ -359,20 +360,20 @@ export async function getSalesPageData(): Promise<SalesPageData> {
     const auditRows = await db.query(`
       SELECT audit_id, table_name, action, record_key, old_values, new_values, action_by, action_at
       FROM audit_log
-      WHERE table_name IN ('SALES', 'SALESDETAIL')
+      WHERE UPPER(table_name) IN ('SALES', 'SALESDETAIL')
       ORDER BY audit_id DESC
       LIMIT 30
     `);
 
     recentAudits = auditRows.map((a) => ({
       auditId: Number(a.audit_id),
-      tableName: String(a.table_name),
+      tableName: String(a.table_name).toUpperCase(),
       action: a.action,
       recordKey: String(a.record_key || ''),
-      oldValues: a.old_values ? String(a.old_values) : null,
-      newValues: a.new_values ? String(a.new_values) : null,
+      oldValues: toAuditJsonString(a.old_values),
+      newValues: toAuditJsonString(a.new_values),
       actionBy: String(a.action_by || 'system'),
-      actionAt: String(a.action_at || ''),
+      actionAt: a.action_at ? String(a.action_at) : '',
     }));
   } catch {
     // Non-blocking

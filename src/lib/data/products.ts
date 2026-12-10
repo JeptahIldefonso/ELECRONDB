@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { getHopeDb, type HopeDatabase } from '@/lib/hope-db';
+import { toAuditJsonString } from '@/lib/audit-types';
 
 export interface ProductItem {
   prodCode: string;
@@ -171,19 +172,20 @@ export async function getProductsPageData(): Promise<{
     const auditRows = await db.query(`
       SELECT audit_id, table_name, action, record_key, old_values, new_values, action_by, action_at
       FROM audit_log
-      WHERE table_name IN ('PRODUCT', 'PRICEHIST')
+      WHERE UPPER(table_name) IN ('PRODUCT', 'PRICEHIST')
       ORDER BY audit_id DESC
       LIMIT 30
     `);
+
     recentAudits = auditRows.map((r: any) => ({
       auditId: Number(r.audit_id ?? r.auditid ?? 0),
-      tableName: String(r.table_name ?? r.tablename ?? 'PRODUCT'),
+      tableName: String(r.table_name ?? r.tablename ?? 'PRODUCT').toUpperCase(),
       action: (r.action || 'EDIT') as any,
       recordKey: String(r.record_key ?? r.recordkey ?? ''),
-      oldValues: r.old_values ?? r.oldvalues ?? null,
-      newValues: r.new_values ?? r.newvalues ?? null,
+      oldValues: toAuditJsonString(r.old_values ?? r.oldvalues),
+      newValues: toAuditJsonString(r.new_values ?? r.newvalues),
       actionBy: String(r.action_by ?? r.actionby ?? 'system'),
-      actionAt: String(r.action_at ?? r.actionat ?? ''),
+      actionAt: (r.action_at ?? r.actionat) ? String(r.action_at ?? r.actionat) : '',
     }));
   } catch {}
 
